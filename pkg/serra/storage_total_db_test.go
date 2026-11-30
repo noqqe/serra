@@ -40,3 +40,15 @@ func TestAddTotalCreatesAndAppends(t *testing.T) {
 		t.Errorf("%d total documents, want 1", n)
 	}
 }
+
+func TestFindTotalBeforeFirstUpdate(t *testing.T) {
+	client := testDB(t)
+
+	total, err := client.getTotalCollection().FindTotal()
+	if err != nil {
+		t.Fatalf("FindTotal() on an empty database: %v", err)
+	}
+	if len(total.Value) != 0 {
+		t.Errorf("FindTotal() on an empty database returned history %v, want none", total.Value)
+	}
+}

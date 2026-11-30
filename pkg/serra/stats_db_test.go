@@ -70,5 +70,12 @@ func TestStats(t *testing.T) {
 func TestStatsBeforeFirstUpdate(t *testing.T) {
 	client := testDB(t)
 	c2Own(t, client, testCard("usg", "1"), FinishNonfoil, "en", "nm", 1)
-	t.Skip("BUG: FindTotal() (storage_total.go) calls fatal() when no total document exists yet, so `serra stats` exits 1 on a collection that has never been updated")
+
+	// Must not exit: a never-updated collection simply has no history yet.
+	out, _ := captureOutput(t, Stats)
+	for _, want := range []string{"Total Value", "History:"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output missing %q:\n%s", want, out)
+		}
+	}
 }
