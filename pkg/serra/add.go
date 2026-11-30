@@ -13,6 +13,7 @@ func init() {
 	addCmd.Flags().Int64VarP(&count, "count", "c", 1, "Amount of cards to add")
 	addCmd.Flags().BoolVarP(&unique, "unique", "u", false, "Only add card if not existent yet")
 	addCmd.Flags().BoolVarP(&interactive, "interactive", "i", false, "Spin up interactive terminal")
+	addCmd.Flags().BoolVarP(&picker, "picker", "p", false, "Pick cards by name with a fuzzy finder (Tab selects multiple)")
 	addCmd.Flags().StringVarP(&set, "set", "s", "", "Filter by set code (usg/mmq/vow)")
 	addCmd.Flags().BoolVarP(&foil, "foil", "f", false, "Add foil variant of card")
 	addCmd.Flags().BoolVarP(&etched, "etched", "", false, "Add etched foil variant of card")
@@ -33,7 +34,9 @@ var addCmd = &cobra.Command{
 		client := storageConnect()
 		defer storageDisconnect(client)
 
-		if interactive {
+		if picker {
+			return addCardsPicker(client, unique, set, count)
+		} else if interactive {
 			addCardsInteractive(client, unique, set)
 		} else {
 			for _, card := range cards {
@@ -42,6 +45,27 @@ var addCmd = &cobra.Command{
 		}
 		return nil
 	},
+}
+
+// addCardsPicker lets the user fuzzy-find cards by name and adds every
+// selected one, honoring --count/--foil/--etched/--language/--condition.
+func addCardsPicker(client StorageClient, unique bool, set string, count int64) error {
+	finish := FinishNonfoil
+	if foil {
+		finish = FinishFoil
+	}
+	if etched {
+		finish = FinishEtched
+	}
+
+	cards, err := pickCards(client, set, finish)
+	if err != nil {
+		return err
+	}
+	for _, card := range cards {
+		addCard(client, fmt.Sprintf("%s/%s", card.Set, card.CollectorNumber), unique, count)
+	}
+	return nil
 }
 
 func addCardsInteractive(client StorageClient, unique bool, set string) {

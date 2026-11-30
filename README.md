@@ -98,6 +98,17 @@ one> 3-5
 1x "Battle Screech" (uncommon, 0.09 USD) added to Collection.
 ```
 
+If you don't know the collector number, `--picker` (`-p`) opens an fzf-like
+fuzzy finder to pick cards by name (Tab selects multiple, Esc cancels):
+
+```
+> ./serra add --picker --set one     # pick from every cached card, optionally limited to a set
+> ./serra add --picker --foil -c 2   # the usual flags still decide count/finish/language/condition
+> ./serra remove --picker            # pick from the variants you own
+```
+
+For `remove`, the picked entry decides finish, language and condition.
+
 ### How `update` works
 
 `update` fetches the entire Scryfall bulk file and imports every printing into

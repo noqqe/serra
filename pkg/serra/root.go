@@ -31,6 +31,7 @@ var (
 	limit           float64
 	name            string
 	oracle          string
+	picker          bool
 	port            uint64
 	rarity          string
 	reserved        bool

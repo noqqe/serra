@@ -12,6 +12,7 @@ import (
 func init() {
 	removeCmd.Flags().Int64VarP(&count, "count", "c", 1, "Amount of cards to remove")
 	removeCmd.Flags().BoolVarP(&interactive, "interactive", "i", false, "Spin up interactive terminal")
+	removeCmd.Flags().BoolVarP(&picker, "picker", "p", false, "Pick owned cards by name with a fuzzy finder (Tab selects multiple)")
 	removeCmd.Flags().StringVarP(&set, "set", "s", "", "Filter by set code (usg/mmq/vow)")
 	removeCmd.Flags().BoolVarP(&foil, "foil", "f", false, "Remove foil variant of card")
 	removeCmd.Flags().BoolVarP(&etched, "etched", "", false, "Remove etched foil variant of card")
@@ -32,7 +33,9 @@ var removeCmd = &cobra.Command{
 		client := storageConnect()
 		defer storageDisconnect(client)
 
-		if interactive {
+		if picker {
+			return removeCardsPicker(client, set, count)
+		} else if interactive {
 			removeCardsInteractive(client, set)
 		} else {
 			for _, card := range cards {
@@ -41,6 +44,25 @@ var removeCmd = &cobra.Command{
 		}
 		return nil
 	},
+}
+
+// removeCardsPicker lets the user fuzzy-find owned card variants by name and
+// removes --count copies of each selected one. The variant (finish, language,
+// condition) comes from the picked entry, not from the flags.
+func removeCardsPicker(client StorageClient, set string, count int64) error {
+	entries, err := pickInventoryEntries(client, set)
+	if err != nil {
+		return err
+	}
+	for _, it := range entries {
+		// removeCard reads the variant from these package-level flag vars.
+		foil = it.Entry.Finish == FinishFoil
+		etched = it.Entry.Finish == FinishEtched
+		language = it.Entry.Language
+		condition = it.Entry.Condition
+		removeCard(client, fmt.Sprintf("%s/%s", it.Entry.Set, it.Entry.CollectorNumber), count)
+	}
+	return nil
 }
 
 func removeCardsInteractive(client StorageClient, set string) {
