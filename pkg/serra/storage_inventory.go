@@ -65,8 +65,8 @@ func finishSuffix(finish string) string {
 	}
 }
 
-// variantLabel renders a card variant the same way in every add/remove log
-// line: "Name" (rarity, value, finish, language, condition). Finish,
+// variantLabel renders a card variant the same way in every add/remove status
+// line: Name (rarity, value, finish, language, condition). Finish,
 // language and condition only show up when they differ from the default, so
 // the common case (nonfoil, en, nm) stays short. value is passed in already
 // formatted because add colors it (which also triggers the cash cue) while
@@ -82,7 +82,7 @@ func variantLabel(card *Card, value, finish, language, condition string) string 
 	if condition != DefaultCondition {
 		parts = append(parts, condition)
 	}
-	return fmt.Sprintf("\"%s\" (%s)", card.Name, strings.Join(parts, ", "))
+	return fmt.Sprintf("%s %s", Purple("%s", card.Name), "("+strings.Join(parts, ", ")+")")
 }
 
 type InventoryCollection struct {
@@ -97,7 +97,6 @@ func (client StorageClient) getInventoryCollection() InventoryCollection {
 // cardID+finish+language+condition, creating it (with initialSnapshot as the
 // first value history entry) if it does not exist yet.
 func (coll InventoryCollection) IncrementInventory(cardID, set, collectorNumber, finish, language, condition string, amount int64, initialSnapshot PriceEntry) (*InventoryEntry, error) {
-	l := Logger()
 	now := bson.NewDateTimeFromTime(time.Now())
 
 	filter := bson.M{"_id": inventoryID(cardID, finish, language, condition)}
@@ -120,7 +119,7 @@ func (coll InventoryCollection) IncrementInventory(cardID, set, collectorNumber,
 	var result InventoryEntry
 	err := coll.FindOneAndUpdate(context.TODO(), filter, update, opts).Decode(&result)
 	if err != nil {
-		l.Fatalf("Could not update inventory data due to connection errors to database: %s", err.Error())
+		fatal("Could not update inventory data due to connection errors to database: %s", err.Error())
 		return nil, err
 	}
 	return &result, nil
@@ -136,14 +135,13 @@ func (coll InventoryCollection) upsertMigratedEntry(entry *InventoryEntry) error
 
 // SetInventoryCount overwrites the count of an inventory entry.
 func (coll InventoryCollection) SetInventoryCount(id string, count int64) error {
-	l := Logger()
 	now := bson.NewDateTimeFromTime(time.Now())
 	_, err := coll.UpdateOne(context.TODO(),
 		bson.M{"_id": id},
 		bson.M{"$set": bson.M{"count": count, "updated": now}},
 	)
 	if err != nil {
-		l.Fatalf("Could not update inventory data due to connection errors to database: %s", err.Error())
+		fatal("Could not update inventory data due to connection errors to database: %s", err.Error())
 	}
 	return err
 }
@@ -162,13 +160,12 @@ func valueHistoryAppend(id string, snapshot PriceEntry, now bson.DateTime) mongo
 // BulkWriteInventory applies the given writes in order, in a single round
 // trip.
 func (coll InventoryCollection) BulkWriteInventory(models []mongo.WriteModel) error {
-	l := Logger()
 	if len(models) == 0 {
 		return nil
 	}
 	_, err := coll.BulkWrite(context.TODO(), models, options.BulkWrite().SetOrdered(true))
 	if err != nil {
-		l.Fatalf("Could not update inventory data due to connection errors to database: %s", err.Error())
+		fatal("Could not update inventory data due to connection errors to database: %s", err.Error())
 	}
 	return err
 }
@@ -176,10 +173,9 @@ func (coll InventoryCollection) BulkWriteInventory(models []mongo.WriteModel) er
 // RemoveInventoryEntry removes an inventory entry entirely (used when its
 // count drops to zero).
 func (coll InventoryCollection) RemoveInventoryEntry(id string) error {
-	l := Logger()
 	_, err := coll.DeleteOne(context.TODO(), bson.M{"_id": id})
 	if err != nil {
-		l.Fatalf("Could not remove inventory data due to connection errors to database: %s", err.Error())
+		fatal("Could not remove inventory data due to connection errors to database: %s", err.Error())
 	}
 	return err
 }
@@ -209,16 +205,15 @@ func (coll InventoryCollection) FindInventoryEntriesWithoutHistory(filter bson.D
 }
 
 func (coll InventoryCollection) findInventoryEntries(filter bson.D, opts *options.FindOptionsBuilder) ([]InventoryEntry, error) {
-	l := Logger()
 
 	cursor, err := coll.Find(context.TODO(), filter, opts)
 	if err != nil {
-		l.Fatalf("Could not query inventory data due to connection errors to database: %s", err.Error())
+		fatal("Could not query inventory data due to connection errors to database: %s", err.Error())
 	}
 
 	var results []InventoryEntry
 	if err = cursor.All(context.TODO(), &results); err != nil {
-		l.Fatal(err)
+		fatal("%s", err)
 		return []InventoryEntry{}, err
 	}
 	return results, nil
@@ -234,11 +229,10 @@ func (coll InventoryCollection) FindInventoryEntriesBySetAndCollectorNumber(setC
 // DistinctCollectorNumbers returns the distinct collector numbers owned in a
 // given set.
 func (coll InventoryCollection) DistinctCollectorNumbers(setCode string) ([]string, error) {
-	l := Logger()
 	var numbers []string
 	err := coll.Distinct(context.TODO(), "collectornumber", bson.M{"set": setCode}).Decode(&numbers)
 	if err != nil {
-		l.Fatalf("Could not query inventory data due to connection errors to database: %s", err.Error())
+		fatal("Could not query inventory data due to connection errors to database: %s", err.Error())
 		return nil, err
 	}
 	return numbers, nil

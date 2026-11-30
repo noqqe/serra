@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/log"
 	"github.com/schollz/progressbar/v3"
 	"github.com/spf13/cobra"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -26,12 +25,10 @@ var updateCmd = &cobra.Command{
 	SilenceErrors: true,
 	RunE: func(cmd *cobra.Command, setCodes []string) error {
 
-		l := Logger()
-
 		if len(setCodes) > 0 {
-			l.Infof("Starting update for sets: %s", Yellow("%s", strings.Join(setCodes, ", ")))
+			printInfo("Starting update for sets: %s", Yellow("%s", strings.Join(setCodes, ", ")))
 		} else {
-			l.Info("Starting update for whole collection")
+			printInfo("Starting update for whole collection")
 		}
 
 		// One connection for the whole run, instead of several per set.
@@ -44,21 +41,18 @@ var updateCmd = &cobra.Command{
 
 		updatedSets, err := fetchSets()
 		if err != nil {
-			l.Error("Could not fetch updated sets:", err)
-			l.Error("Exiting")
+			printError("Could not fetch updated sets: %s", err)
 			return err
 		}
 
 		updatedCards, err := fetchUpdatedCards()
 		if err != nil {
-			log.Error("Could not fetch updated cards:", err)
-			log.Error("Exiting")
+			printError("Could not fetch updated cards: %s", err)
 			return err
 		}
 
 		if err := importBulkCards(client, updatedCards); err != nil {
-			log.Error("Could not import bulk cards:", err)
-			log.Error("Exiting")
+			printError("Could not import bulk cards: %s", err)
 			return err
 		}
 
@@ -77,38 +71,37 @@ var updateCmd = &cobra.Command{
 			updateTotal(client)
 
 		}
-		l.Info("Update finished successfully")
+		printSuccess("Update finished")
 		return nil
 	},
 }
 
 func fetchUpdatedCards() ([]Card, error) {
-	l := Logger()
 	updatedCards := []Card{}
 
 	// Fetch bulk file
-	l.Info("Fetching bulk data from scryfall...")
+	printInfo("Fetching bulk data from Scryfall…")
 	downloadURL, err := fetchBulkDownloadURL()
 	if err != nil {
-		l.Error("Could not extract bulk download URL:", err)
+		printError("Could not extract bulk download URL: %s", err)
 		return updatedCards, err
 	}
-	l.Infof("Found latest bulkfile url: %s", downloadURL)
+	printInfo("Found latest bulk file: %s", downloadURL)
 
-	l.Info("Downloading bulk data file...")
+	printInfo("Downloading bulk data file…")
 	bulkFilePath, err := downloadBulkData(downloadURL)
 	if err != nil {
-		l.Error("Could not fetch bulk json from scryfall", err)
+		printError("Could not fetch bulk json from scryfall: %s", err)
 		return updatedCards, err
 	}
 
-	l.Info("Loading bulk data file...")
+	printInfo("Loading bulk data file…")
 	updatedCards, err = loadBulkFile(bulkFilePath)
 	if err != nil {
-		l.Error("Could not load bulk file:", err)
+		printError("Could not load bulk file: %s", err)
 		return updatedCards, err
 	}
-	l.Infof("Successfully loaded %d cards. Starting Update.", len(updatedCards))
+	printInfo("Loaded %d cards, starting update", len(updatedCards))
 
 	return updatedCards, nil
 }
@@ -118,13 +111,12 @@ func fetchUpdatedCards() ([]Card, error) {
 // whether the card is owned. This is what allows price history to be
 // tracked for cards outside of your collection.
 func importBulkCards(client StorageClient, updatedCards []Card) error {
-	l := Logger()
 
-	l.Infof("Importing %d cards from bulk data...", len(updatedCards))
+	printInfo("Importing %d cards from bulk data…", len(updatedCards))
 	if err := client.getCardsCollection().UpsertCards(updatedCards); err != nil {
 		return err
 	}
-	l.Info("Finished importing bulk cards.")
+	printSuccess("Imported bulk cards")
 	return nil
 }
 
@@ -132,7 +124,6 @@ func importBulkCards(client StorageClient, updatedCards []Card) error {
 // in a set, and appends a new value snapshot to every inventory entry of
 // that set.
 func updateCardsOfSet(client StorageClient, setCode string, updatedSet *Set, bulkIndex bulkCardIndex) error {
-	l := Logger()
 
 	invColl := client.getInventoryCollection()
 
@@ -171,7 +162,7 @@ func updateCardsOfSet(client StorageClient, setCode string, updatedSet *Set, bul
 		// cards collection by importBulkCards for the whole bulk file)
 		updatedCard, err := bulkIndex.get(setCode, entry.CollectorNumber)
 		if err != nil {
-			l.Error(err)
+			printError("%s", err)
 			continue
 		}
 
@@ -196,7 +187,6 @@ func updateCardsOfSet(client StorageClient, setCode string, updatedSet *Set, bul
 }
 
 func updateSet(client StorageClient, setCode string, updatedSet *Set) error {
-	l := Logger()
 
 	if setCode != updatedSet.Code {
 		return errors.New("set code mismatch between stored set and updated set")
@@ -241,7 +231,7 @@ func updateSet(client StorageClient, setCode string, updatedSet *Set) error {
 	updatedSet.Updated = bson.NewDateTimeFromTime(time.Now())
 
 	if err := setscoll.UpsertSet(updatedSet); err != nil {
-		l.Error("Could not upsert set during update, skipping set update:", err)
+		printError("Could not upsert set during update, skipping set update: %s", err)
 		return err
 	}
 
@@ -249,12 +239,11 @@ func updateSet(client StorageClient, setCode string, updatedSet *Set) error {
 }
 
 func updateTotal(client StorageClient) error {
-	l := Logger()
 	totalcoll := client.getTotalCollection()
 
 	owned, err := client.ownedCards(bson.D{}, false)
 	if err != nil {
-		l.Error("Could not update total value of collection:", err)
+		printError("Could not update total value of collection: %s", err)
 		return err
 	}
 
@@ -279,11 +268,11 @@ func updateTotal(client StorageClient) error {
 	if getCurrency() != EUR {
 		total = t.Usd + t.UsdFoil
 	}
-	l.Infof("Updating total value of collection to: %s%s\n", Yellow("%.02f", total), Yellow(getCurrency()))
+	printSuccess("Total collection value is now %s%s", Yellow("%.02f", total), Yellow(getCurrency()))
 
 	err = totalcoll.AddTotal(t)
 	if err != nil {
-		log.Error("Could not update total value of collection:", err)
+		printError("Could not update total value of collection: %s", err)
 		return err
 	}
 

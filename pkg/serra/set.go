@@ -45,7 +45,6 @@ otherwise you'll get a list of sets as a search result.`,
 }
 
 func Sets(sortBy string, filter string) []SetsResult {
-	l := Logger()
 
 	cardFilter := bson.D{}
 	if filter != "all" {
@@ -54,7 +53,7 @@ func Sets(sortBy string, filter string) []SetsResult {
 
 	owned, err := OwnedCardsWithoutHistory(cardFilter)
 	if err != nil {
-		l.Error("Error fetching sets:", err)
+		printError("Could not fetch sets: %s", err)
 		return nil
 	}
 
@@ -118,12 +117,11 @@ func showSetList(sets []SetsResult) {
 func ShowSet(setname string) error {
 
 	client := storageConnect()
-	l := Logger()
 	defer storageDisconnect(client)
 
 	cards, err := OwnedCardsWithoutHistory(bson.D{{"set", setname}})
 	if (err != nil) || len(cards) == 0 {
-		l.Errorf("Set %s not found or no card in your collection.", setname)
+		printError("Set %s not found or not in your collection", setname)
 		return err
 	}
 
@@ -134,7 +132,7 @@ func ShowSet(setname string) error {
 	setcoll := client.getSetsCollection()
 	set, err := setcoll.FindSetByCode(setname)
 	if err != nil {
-		l.Errorf("Set %s not found or no card in your collection.", setname)
+		printError("Set %s not found or not in your collection", setname)
 		return err
 	}
 

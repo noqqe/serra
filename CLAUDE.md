@@ -154,8 +154,10 @@ be resumed by re-running.
   these run as detached goroutines, nothing in there is fatal: a missing
   audio device (container, CI, ssh session) leaves the oto context nil and
   the cue is skipped.
-- `Logger()` (`helpers.go`) returns a fresh `charmbracelet/log` logger per
-  call; color helpers (`Purple`, `Green`, `Red`, `Yellow`, ...) are
+- There is no logging library: status lines go through `printSuccess`/
+  `printInfo` (stdout) and `printWarn`/`printError`/`fatal` (stderr, `fatal`
+  exits 1) in `output.go`, which print one line behind a colored marker
+  (`✓ › ! ✗`) instead of a log level. Color helpers (`Purple`, `Green`, `Red`, `Yellow`, ...) are
   package-level `fatih/color` funcs used throughout for CLI output.
 - `getCurrency()` (`env.go`) reads `SERRA_CURRENCY` and drives which
   Eur/Usd(/Foil/Etched) fields of `PriceEntry` are used everywhere value is
@@ -173,7 +175,7 @@ be resumed by re-running.
   per card ID, then fetches the matching `cards` with an `$in` over all owned
   IDs — fine at a personal collection's scale, but it means filtering is
   memory-bound, and `--min-count`/`--foil`/sorting happen after the fetch.
-- Storage helpers mostly call `l.Fatalf(...)` on driver errors *and* return
+- Storage helpers mostly call `fatal(...)` on driver errors *and* return
   the error, so a DB failure usually exits the process rather than
   propagating to the cobra `RunE`. Follow that convention when adding to
   `storage_*.go` rather than mixing in a new error style.

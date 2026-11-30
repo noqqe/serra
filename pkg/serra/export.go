@@ -4,7 +4,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"strings"
 
@@ -94,14 +93,14 @@ func exportMoxfield(cards []OwnedCard) {
 
 	for _, record := range records {
 		if err := w.Write(record); err != nil {
-			log.Fatalln("error writing record to csv:", err)
+			fatal("Could not write record to csv: %s", err)
 		}
 	}
 
 	w.Flush()
 
 	if err := w.Error(); err != nil {
-		log.Fatal(err)
+		fatal("%s", err)
 	}
 }
 

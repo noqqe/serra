@@ -266,7 +266,7 @@ func Cards(rarity, set, sortBy, name, oracle, cardType string, reserved, foil bo
 		cards, err = OwnedCardsWithoutHistory(filter)
 	}
 	if err != nil {
-		Logger().Errorf("Could not search cards: %s", err.Error())
+		printError("Could not search cards: %s", err.Error())
 		return []OwnedCard{}
 	}
 
@@ -339,7 +339,6 @@ func showCard(cardID string) error {
 		return err
 	}
 
-	l := Logger()
 	card, err := FindOwnedCard(setCode, collectorNumber)
 	if err != nil {
 		// Not (or no longer) in the inventory - fall back to the cached
@@ -349,7 +348,7 @@ func showCard(cardID string) error {
 
 		scryfallCard, ferr := client.getCardsCollection().FindCardByCollectorNumber(setCode, collectorNumber)
 		if ferr != nil {
-			l.Errorf("Card %s not found", cardID)
+			printError("Card %s not found", cardID)
 			return ferr
 		}
 		card = &OwnedCard{Card: *scryfallCard}

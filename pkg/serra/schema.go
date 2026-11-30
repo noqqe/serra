@@ -126,25 +126,24 @@ func (client StorageClient) hasLegacyOwnershipData() bool {
 // catches databases predating schema versioning entirely, which record no
 // version to compare against.
 func (client StorageClient) CheckSchemaVersion() {
-	l := Logger()
 
 	version, _, err := client.getSchemaVersion()
 	if err != nil {
-		l.Warnf("Could not determine database schema version: %s", err.Error())
+		printWarn("Could not determine database schema version: %s", err.Error())
 		return
 	}
 
 	if version > CurrentSchemaVersion {
-		l.Fatalf("Database schema version %d is newer than this version of serra supports (%d). Please upgrade serra.", version, CurrentSchemaVersion)
+		fatal("Database schema version %d is newer than this version of serra supports (%d). Please upgrade serra.", version, CurrentSchemaVersion)
 	}
 
 	if version < CurrentSchemaVersion {
-		l.Warnf("Database schema is out of date (version %d, expected %d). Run 'serra migrate' to update it.", version, CurrentSchemaVersion)
+		printWarn("Database schema is out of date (version %d, expected %d). Run 'serra migrate' to update it.", version, CurrentSchemaVersion)
 		return
 	}
 
 	if !skipLegacyCheck && client.hasLegacyOwnershipData() {
-		l.Warn("Your database still stores ownership data in the pre-5.0 format, so your collection will show up as empty. Run 'serra migrate' to convert it.")
+		printWarn("Your database still stores ownership data in the pre-5.0 format, so your collection will show up as empty. Run 'serra migrate' to convert it.")
 	}
 }
 
@@ -152,7 +151,6 @@ func (client StorageClient) CheckSchemaVersion() {
 // running each pending migration in order and recording progress after each
 // one, so that a failure partway through can be resumed by running it again.
 func (client StorageClient) ApplySchemaMigrations() error {
-	l := Logger()
 
 	version, recorded, err := client.getSchemaVersion()
 	if err != nil {
@@ -160,12 +158,12 @@ func (client StorageClient) ApplySchemaMigrations() error {
 	}
 
 	if version > CurrentSchemaVersion {
-		l.Fatalf("Database schema version %d is newer than this version of serra supports (%d). Please upgrade serra.", version, CurrentSchemaVersion)
+		fatal("Database schema version %d is newer than this version of serra supports (%d). Please upgrade serra.", version, CurrentSchemaVersion)
 	}
 
 	if version == CurrentSchemaVersion {
 		if recorded {
-			l.Infof("Database schema is already at the latest version (%d)", version)
+			printSuccess("Database schema is already at the latest version (%d)", version)
 			return nil
 		}
 
@@ -176,7 +174,7 @@ func (client StorageClient) ApplySchemaMigrations() error {
 		if err := client.setSchemaVersion(version); err != nil {
 			return fmt.Errorf("recording schema version %d: %w", version, err)
 		}
-		l.Infof("Database schema is at the latest version (%d), now recorded", version)
+		printSuccess("Database schema is at the latest version (%d), now recorded", version)
 		return nil
 	}
 
@@ -185,7 +183,7 @@ func (client StorageClient) ApplySchemaMigrations() error {
 			continue
 		}
 
-		l.Infof("Migrating database schema to version %d: %s", m.Version, m.Description)
+		printInfo("Migrating database schema to version %d: %s", m.Version, m.Description)
 		if err := m.Up(client); err != nil {
 			return fmt.Errorf("migrating to schema version %d: %w", m.Version, err)
 		}
@@ -201,6 +199,6 @@ func (client StorageClient) ApplySchemaMigrations() error {
 		return fmt.Errorf("recording schema version %d: %w", CurrentSchemaVersion, err)
 	}
 
-	l.Infof("Database schema is now at version %d", CurrentSchemaVersion)
+	printSuccess("Database schema is now at version %d", CurrentSchemaVersion)
 	return nil
 }

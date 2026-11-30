@@ -47,7 +47,6 @@ func initSound() {
 	if err != nil {
 		// No audio device (headless server, container, CI). Leave ctx nil
 		// and let playSound() skip the cue instead of killing the command.
-		Logger().Debugf("oto.NewContext failed: %v", err)
 		return
 	}
 	// It might take a bit for the hardware audio devices to be ready, so we wait on the channel.
@@ -62,7 +61,6 @@ func playSound(file string) {
 	// take the whole command down with it.
 	fileBytes, err := soundFiles.ReadFile("sounds/" + file)
 	if err != nil {
-		Logger().Debugf("reading mp3 failed: %v", err)
 		return
 	}
 
@@ -72,7 +70,6 @@ func playSound(file string) {
 	// Decode file
 	decodedMp3, err := mp3.NewDecoder(fileBytesReader)
 	if err != nil {
-		Logger().Debugf("mp3.NewDecoder failed: %v", err)
 		return
 	}
 

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"time"
@@ -35,20 +34,20 @@ func fetchBulkDownloadURL() (string, error) {
 	// Make an HTTP GET request
 	resp, err := queryScryfall("https://api.scryfall.com/bulk-data")
 	if err != nil {
-		log.Fatalf("Error fetching data: %v", err)
+		fatal("Could not fetch bulk data info: %v", err)
 	}
 	defer resp.Body.Close()
 
 	// Read the response body
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatalf("Error reading response body: %v", err)
+		fatal("Could not read bulk data info: %v", err)
 	}
 
 	// Unmarshal the JSON response
 	var bulkData BulkIndex
 	if err := json.Unmarshal(body, &bulkData); err != nil {
-		log.Fatalf("Error unmarshaling JSON: %v", err)
+		fatal("Could not parse bulk data info: %v", err)
 	}
 
 	// Find and print the unique cards URL
@@ -66,33 +65,33 @@ func downloadBulkData(downloadURL string) (string, error) {
 	// Create a temporary directory
 	tempDir, err := os.MkdirTemp("", "download")
 	if err != nil {
-		log.Fatalf("Error creating temporary directory: %v", err)
+		fatal("Could not create temporary directory: %v", err)
 	}
 	// defer os.RemoveAll(tempDir) // Clean up the directory when done
 
 	// Create a temporary file in the temporary directory
 	tempFile, err := os.CreateTemp(tempDir, "downloaded-*.json") // Adjust the extension if necessary
 	if err != nil {
-		log.Fatalf("Error creating temporary file: %v", err)
+		fatal("Could not create temporary file: %v", err)
 	}
 	// defer tempFile.Close() // Ensure we close the file when we're done
 
 	// Download the file
 	resp, err := http.Get(downloadURL)
 	if err != nil {
-		log.Fatalf("Error downloading file: %v", err)
+		fatal("Could not download bulk data: %v", err)
 	}
 	defer resp.Body.Close() // Make sure to close the response body
 
 	// Check for a successful response
 	if resp.StatusCode != http.StatusOK {
-		log.Fatalf("Error: received status code %d", resp.StatusCode)
+		fatal("Could not download bulk data, Scryfall answered with status %d", resp.StatusCode)
 	}
 
 	// Copy the response body to the temporary file
 	_, err = io.Copy(tempFile, resp.Body)
 	if err != nil {
-		log.Fatalf("Error saving file: %v", err)
+		fatal("Could not save bulk data: %v", err)
 	}
 
 	return tempFile.Name(), nil

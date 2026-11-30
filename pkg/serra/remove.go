@@ -66,10 +66,9 @@ func removeCardsPicker(client StorageClient, set string, count int64) error {
 }
 
 func removeCardsInteractive(client StorageClient, set string) {
-	l := Logger()
 
 	if len(set) == 0 {
-		l.Fatal("Option --set must be given in interactive mode")
+		fatal("Interactive mode needs a set, pass one with --set <set>")
 	}
 
 	rl, err := readline.New(fmt.Sprintf("%s> ", set))
@@ -93,7 +92,6 @@ func removeCardsInteractive(client StorageClient, set string) {
 func removeCard(client StorageClient, cardID string, count int64) error {
 	cardsColl := client.getCardsCollection()
 	invColl := client.getInventoryCollection()
-	l := Logger()
 
 	setName, collectorNumber, err := parseCardID(cardID)
 	if err != nil {
@@ -112,7 +110,7 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 	card, err := cardsColl.FindCardByCollectorNumber(setName, collectorNumber)
 	if err != nil {
 		go playSoundNegative()
-		l.Errorf("Cannot remove %s - %s", cardID, err)
+		printError("Cannot remove %s · %s", cardID, err)
 		return err
 	}
 
@@ -122,13 +120,13 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 	entry, err := invColl.FindInventoryEntry(id)
 	if err != nil {
 		go playSoundNegative()
-		l.Errorf("Cannot remove %s - not in collection", label)
+		printError("Cannot remove %s · not in collection", label)
 		return errors.New("card variant not in collection")
 	}
 
 	if entry.Count < count {
 		go playSoundNegative()
-		l.Errorf("Cannot remove %dx %s - only %d in collection", count, label, entry.Count)
+		printError("Cannot remove %d× %s · only %d in collection", count, label, entry.Count)
 		return errors.New("not enough copies in collection")
 	}
 
@@ -140,7 +138,7 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 	} else {
 		invColl.SetInventoryCount(id, remaining)
 	}
-	l.Infof("Removed %dx %s - now %d in collection", count, label, remaining)
+	printSuccess("Removed %d× %s · now %d in collection", count, label, remaining)
 
 	return nil
 }

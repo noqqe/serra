@@ -69,9 +69,8 @@ func addCardsPicker(client StorageClient, unique bool, set string, count int64) 
 }
 
 func addCardsInteractive(client StorageClient, unique bool, set string) {
-	l := Logger()
 	if len(set) == 0 {
-		l.Fatal("Option --set <set> must be given in interactive mode")
+		fatal("Interactive mode needs a set, pass one with --set <set>")
 	}
 
 	rl, err := readline.New(fmt.Sprintf("%s> ", set))
@@ -137,7 +136,6 @@ func addCardsInteractive(client StorageClient, unique bool, set string) {
 func addCard(client StorageClient, cardID string, unique bool, count int64) error {
 	cardsColl := client.getCardsCollection()
 	invColl := client.getInventoryCollection()
-	l := Logger()
 
 	setName, collectorNumber, err := parseCardID(cardID)
 	if err != nil {
@@ -159,12 +157,12 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 		card, err = fetchCard(setName, collectorNumber)
 		if err != nil {
 			go playSoundNegative()
-			l.Errorf("Cannot add %s - %s", cardID, err)
+			printError("Cannot add %s · %s", cardID, err)
 			return err
 		}
 		if err := cardsColl.UpsertCard(card); err != nil {
 			go playSoundNegative()
-			l.Errorf("Cannot add %s - %s", cardID, err)
+			printError("Cannot add %s · %s", cardID, err)
 			return err
 		}
 	}
@@ -173,7 +171,7 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 	id := inventoryID(card.ID, finish, language, condition)
 	if _, err := invColl.FindInventoryEntry(id); err == nil && unique {
 		go playSoundNegative()
-		l.Warnf("Skipped %s - already in collection", variantLabel(card, card.getColoredValueForFinish(finish), finish, language, condition))
+		printWarn("Skipped %s · already in collection", variantLabel(card, card.getColoredValueForFinish(finish), finish, language, condition))
 		return nil
 	}
 
@@ -182,12 +180,12 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 	entry, err := invColl.IncrementInventory(card.ID, setName, collectorNumber, finish, language, condition, count, snapshot)
 	if err != nil {
 		go playSoundNegative()
-		l.Errorf("Cannot add %s - %s", cardID, err)
+		printError("Cannot add %s · %s", cardID, err)
 		return err
 	}
 
 	go playSoundPositive()
-	l.Infof("Added %dx %s - now %d in collection", count, variantLabel(card, card.getColoredValueForFinish(finish), finish, language, condition), entry.Count)
+	printSuccess("Added %d× %s · now %d in collection", count, variantLabel(card, card.getColoredValueForFinish(finish), finish, language, condition), entry.Count)
 
 	return nil
 }

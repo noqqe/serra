@@ -131,7 +131,7 @@ func indexPage(w http.ResponseWriter, r *http.Request) {
 	// Load the template files
 	tmpl, err := templates.ParseGlob("templates/*.gohtml")
 	if err != nil {
-		Logger().Errorf("Could not parse templates: %s", err.Error())
+		printError("Could not parse templates: %s", err.Error())
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -191,7 +191,7 @@ func indexPage(w http.ResponseWriter, r *http.Request) {
 	// shows no history, so leave it out of the transfer.
 	owned, err := OwnedCardsWithoutHistory(bson.D{})
 	if err != nil {
-		Logger().Errorf("Could not load owned cards: %s", err.Error())
+		printError("Could not load owned cards: %s", err.Error())
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -234,13 +234,13 @@ func indexPage(w http.ResponseWriter, r *http.Request) {
 	// mid-template failure can no longer be reported as a 500.
 	var rendered bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&rendered, "index.gohtml", tmplData); err != nil {
-		Logger().Errorf("Could not render template: %s", err.Error())
+		printError("Could not render template: %s", err.Error())
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if _, err := rendered.WriteTo(w); err != nil {
-		Logger().Errorf("Could not write response: %s", err.Error())
+		printError("Could not write response: %s", err.Error())
 	}
 }

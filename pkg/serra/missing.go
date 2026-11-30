@@ -23,14 +23,13 @@ cards you dont own (yet) :)`,
 		client := storageConnect()
 		invColl := client.getInventoryCollection()
 		cardsColl := client.getCardsCollection()
-		l := Logger()
 		defer storageDisconnect(client)
 
 		for _, setName := range setNames {
 			// fetch all collector numbers owned in this set
 			inCollection, err := invColl.DistinctCollectorNumbers(setName)
 			if (err != nil) || len(inCollection) == 0 {
-				l.Errorf("Set %s not found or no card in your collection.", setName)
+				printError("Set %s not found or not in your collection", setName)
 				return err
 			}
 
@@ -38,7 +37,7 @@ cards you dont own (yet) :)`,
 			setcoll := client.getSetsCollection()
 			set, err := setcoll.FindSetByCode(setName)
 			if err != nil {
-				l.Errorf("Set %s not found. Make sure to have it in your collection.", setName)
+				printError("Set %s not found, make sure it is in your collection", setName)
 				return err
 			}
 

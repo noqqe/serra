@@ -134,18 +134,17 @@ func (client StorageClient) getCardsCollection() CardsCollection {
 // (keyed by its Scryfall ID), appending a snapshot of its current prices to
 // its price history. Used to (re-)cache Scryfall data.
 func (coll CardsCollection) UpsertCard(card *Card) error {
-	l := Logger()
 	now := bson.NewDateTimeFromTime(time.Now())
 
 	pipeline, err := cardUpsertPipeline(card, now)
 	if err != nil {
-		l.Fatalf("Could not build update pipeline for card data: %s", err.Error())
+		fatal("Could not build update pipeline for card data: %s", err.Error())
 		return err
 	}
 
 	_, err = coll.UpdateOne(context.TODO(), bson.M{"_id": card.ID}, pipeline, options.UpdateOne().SetUpsert(true))
 	if err != nil {
-		l.Fatalf("Could not store card data due to connection errors to database: %s", err.Error())
+		fatal("Could not store card data due to connection errors to database: %s", err.Error())
 	}
 	return err
 }
@@ -186,7 +185,6 @@ func (coll CardsCollection) clearLegacyFields(cardID string) error {
 // Scryfall bulk file so that prices can be tracked for every printing,
 // regardless of ownership.
 func (coll CardsCollection) UpsertCards(cards []Card) error {
-	l := Logger()
 	now := bson.NewDateTimeFromTime(time.Now())
 
 	const batchSize = 500
@@ -201,7 +199,7 @@ func (coll CardsCollection) UpsertCards(cards []Card) error {
 			card := &cards[start+i]
 			pipeline, err := cardUpsertPipeline(card, now)
 			if err != nil {
-				l.Error("Could not build update pipeline for card, skipping:", err)
+				printError("Could not build update pipeline for card, skipping: %s", err)
 				continue
 			}
 			models = append(models, mongo.NewUpdateOneModel().
@@ -215,7 +213,7 @@ func (coll CardsCollection) UpsertCards(cards []Card) error {
 		}
 
 		if _, err := coll.BulkWrite(context.TODO(), models, options.BulkWrite().SetOrdered(false)); err != nil {
-			l.Fatalf("Could not bulk store card data due to connection errors to database: %s", err.Error())
+			fatal("Could not bulk store card data due to connection errors to database: %s", err.Error())
 			return err
 		}
 	}
@@ -306,19 +304,18 @@ func (coll CardsCollection) FindCardsWithoutHistory(filter bson.D) ([]Card, erro
 }
 
 func (coll CardsCollection) findCards(filter bson.D, opts *options.FindOptionsBuilder) ([]Card, error) {
-	l := Logger()
 
 	cursor, err := coll.Find(context.TODO(), filter, opts)
 	if err != nil {
 		// Deliberately not Fatalf: this is reachable from the web
 		// handlers, where exiting would let any request kill the server.
-		l.Errorf("Could not query data due to connection errors to database: %s", err.Error())
+		printError("Could not query data due to connection errors to database: %s", err.Error())
 		return []Card{}, err
 	}
 
 	var results []Card
 	if err = cursor.All(context.TODO(), &results); err != nil {
-		l.Errorf("Could not read card query results: %s", err.Error())
+		printError("Could not read card query results: %s", err.Error())
 		return []Card{}, err
 	}
 	return results, nil

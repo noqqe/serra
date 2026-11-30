@@ -31,7 +31,7 @@ func Stats() {
 
 	owned, err := OwnedCardsWithoutHistory(bson.D{})
 	if err != nil {
-		Logger().Error("Error fetching stats:", err)
+		printError("Could not fetch stats: %s", err)
 		return
 	}
 

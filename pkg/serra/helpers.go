@@ -3,13 +3,11 @@ package serra
 import (
 	"errors"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
-	"github.com/charmbracelet/log"
 	termColor "github.com/fatih/color"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -28,13 +26,6 @@ var (
 	Red       = termColor.RGB(255, 85, 85).SprintfFunc()
 	Yellow    = termColor.RGB(241, 250, 140).SprintfFunc()
 )
-
-func Logger() *log.Logger {
-
-	l := log.New(os.Stderr)
-	l.SetReportTimestamp(false)
-	return l
-}
 
 func stringToTime(s bson.DateTime) string {
 	return time.UnixMilli(int64(s)).Format("2006-01-02")
@@ -63,9 +54,8 @@ func missing(a, b []string) []string {
 // "set/collector_number" and returns the set code and collector number.
 // Returns an error if the format is invalid
 func parseCardID(cardID string) (string, string, error) {
-	l := Logger()
 	if len(strings.Split(cardID, "/")) < 2 || strings.Split(cardID, "/")[1] == "" {
-		l.Warnf("Invalid card %s", cardID)
+		printError("Invalid card %s, expected set/collector number (e.g. usg/13)", cardID)
 		return "", "", errors.New("set code and collector number must be provided in format set/collector_number (ex. usg/23)")
 	}
 
@@ -73,7 +63,7 @@ func parseCardID(cardID string) (string, string, error) {
 	collectorNumber := strings.Split(cardID, "/")[1]
 
 	if collectorNumber == "" {
-		l.Errorf("Invalid card format %s. Needs to be set/collector number i.e. \"usg/13\"", cardID)
+		printError("Invalid card %s, expected set/collector number (e.g. usg/13)", cardID)
 		return "", "", errors.New("set code and collector number must be provided in format set/collector_number (ex. usg/23)")
 	}
 

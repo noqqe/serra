@@ -57,13 +57,12 @@ It is safe to run multiple times.`,
 }
 
 func showSchemaStatus() error {
-	l := Logger()
 	client := storageConnect()
 	defer storageDisconnect(client)
 
 	version, recorded, err := client.getSchemaVersion()
 	if err != nil {
-		l.Fatalf("Could not determine database schema version: %s", err.Error())
+		fatal("Could not determine database schema version: %s", err.Error())
 		return err
 	}
 
@@ -101,7 +100,6 @@ type legacyCard struct {
 }
 
 func runMigration() error {
-	l := Logger()
 	client := storageConnect()
 	defer storageDisconnect(client)
 
@@ -110,13 +108,13 @@ func runMigration() error {
 
 	cursor, err := cardsColl.Find(context.TODO(), bson.D{})
 	if err != nil {
-		l.Fatalf("Could not query cards collection: %s", err.Error())
+		fatal("Could not query cards collection: %s", err.Error())
 		return err
 	}
 
 	var legacyCards []legacyCard
 	if err := cursor.All(context.TODO(), &legacyCards); err != nil {
-		l.Fatalf("Could not decode cards collection: %s", err.Error())
+		fatal("Could not decode cards collection: %s", err.Error())
 		return err
 	}
 
@@ -138,7 +136,7 @@ func runMigration() error {
 		// their ownership data has been converted below.
 		card := lc.Card
 		if err := cardsColl.UpsertCard(&card); err != nil {
-			l.Errorf("Could not migrate card %s: %s", card.ID, err.Error())
+			printError("Could not migrate card %s: %s", card.ID, err.Error())
 			continue
 		}
 		migratedCards++
@@ -181,7 +179,7 @@ func runMigration() error {
 			}
 
 			if err := invColl.upsertMigratedEntry(&entry); err != nil {
-				l.Errorf("Could not migrate inventory entry %s: %s", entry.ID, err.Error())
+				printError("Could not migrate inventory entry %s: %s", entry.ID, err.Error())
 				converted = false
 				continue
 			}
@@ -195,14 +193,14 @@ func runMigration() error {
 			continue
 		}
 		if err := cardsColl.clearLegacyFields(card.ID); err != nil {
-			l.Errorf("Could not clear legacy fields on card %s: %s", card.ID, err.Error())
+			printError("Could not clear legacy fields on card %s: %s", card.ID, err.Error())
 		}
 	}
 
-	l.Infof("Migration finished: %d cards, %d inventory entries", migratedCards, migratedEntries)
+	printSuccess("Migration finished: %d cards, %d inventory entries", migratedCards, migratedEntries)
 
 	if err := client.ApplySchemaMigrations(); err != nil {
-		l.Fatalf("Could not apply schema migrations: %s", err.Error())
+		fatal("Could not apply schema migrations: %s", err.Error())
 		return err
 	}
 

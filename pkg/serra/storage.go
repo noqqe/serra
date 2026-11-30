@@ -18,7 +18,6 @@ type StorageClient struct {
 // storageConnect connects to the MongoDB database using the URI from
 // environment variables and returns a StorageClient.
 func storageConnect() StorageClient {
-	l := Logger()
 	uri := getMongoDBURI()
 
 	// Card documents carry the full Scryfall payload, so reads like stats
@@ -27,7 +26,7 @@ func storageConnect() StorageClient {
 	opts := options.Client().SetCompressors([]string{"zstd", "snappy"}).ApplyURI(uri)
 	client, err := mongo.Connect(opts)
 	if err != nil {
-		l.Fatalf("Could not connect to mongodb at %s", uri)
+		fatal("Could not connect to mongodb at %s", uri)
 	}
 
 	storageClient := StorageClient{client}
@@ -55,13 +54,12 @@ var staleIndexes = map[string][]string{
 // rely on and drops known stale ones. It is idempotent: creating an index
 // that already exists is a no-op, and missing stale indexes are skipped.
 func (client StorageClient) ensureIndexes() error {
-	l := Logger()
 	db := client.Database("serra")
 	setNumber := mongo.IndexModel{Keys: bson.D{{"set", 1}, {"collectornumber", 1}}}
 
 	for _, coll := range []string{"cards", "inventory"} {
 		if _, err := db.Collection(coll).Indexes().CreateOne(context.TODO(), setNumber); err != nil {
-			l.Fatalf("Could not create index on %s: %v", coll, err)
+			fatal("Could not create index on %s: %v", coll, err)
 			return err
 		}
 	}
@@ -69,7 +67,7 @@ func (client StorageClient) ensureIndexes() error {
 	for coll, names := range staleIndexes {
 		existing, err := db.Collection(coll).Indexes().ListSpecifications(context.TODO())
 		if err != nil {
-			l.Fatalf("Could not list indexes of %s: %v", coll, err)
+			fatal("Could not list indexes of %s: %v", coll, err)
 			return err
 		}
 		for _, spec := range existing {
@@ -77,10 +75,10 @@ func (client StorageClient) ensureIndexes() error {
 				continue
 			}
 			if err := db.Collection(coll).Indexes().DropOne(context.TODO(), spec.Name); err != nil {
-				l.Fatalf("Could not drop stale index %s on %s: %v", spec.Name, coll, err)
+				fatal("Could not drop stale index %s on %s: %v", spec.Name, coll, err)
 				return err
 			}
-			l.Infof("Dropped stale index %s on %s", spec.Name, coll)
+			printInfo("Dropped stale index %s on %s", spec.Name, coll)
 		}
 	}
 	return nil
@@ -102,7 +100,6 @@ type historyEndpoint struct {
 // compares those two entries, so leaving the rest on the server is what
 // keeps tops/flops fast.
 func findHistoryEndpoints(coll *mongo.Collection, historyField string, old int) ([]historyEndpoint, error) {
-	l := Logger()
 	history := "$" + historyField
 	pipeline := mongo.Pipeline{{{"$project", bson.D{
 		{"card_id", 1},
@@ -112,13 +109,13 @@ func findHistoryEndpoints(coll *mongo.Collection, historyField string, old int) 
 
 	cursor, err := coll.Aggregate(context.TODO(), pipeline)
 	if err != nil {
-		l.Fatalf("Could not query history of %s: %v", coll.Name(), err)
+		fatal("Could not query history of %s: %v", coll.Name(), err)
 		return nil, err
 	}
 
 	var results []historyEndpoint
 	if err := cursor.All(context.TODO(), &results); err != nil {
-		l.Fatalf("Could not decode history of %s: %v", coll.Name(), err)
+		fatal("Could not decode history of %s: %v", coll.Name(), err)
 		return nil, err
 	}
 	return results, nil

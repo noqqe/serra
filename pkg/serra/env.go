@@ -8,10 +8,9 @@ const EUR = "€"
 const USD = "$"
 
 func getMongoDBURI() string {
-	l := Logger()
 	uri := os.Getenv("MONGODB_URI")
 	if uri == "" {
-		l.Fatal("You must set 'MONGODB_URI' environmental variable. See\n\t https://docs.mongodb.com/drivers/go/current/usage-examples/#environment-variable")
+		fatal("MONGODB_URI is not set, e.g. export MONGODB_URI='mongodb://localhost:27017'")
 	}
 
 	return uri
@@ -20,14 +19,13 @@ func getMongoDBURI() string {
 // Returns configured human readable name for
 // the configured currency of the user
 func getCurrency() string {
-	l := Logger()
 	switch os.Getenv("SERRA_CURRENCY") {
 	case "EUR":
 		return EUR
 	case "USD":
 		return USD
 	default:
-		l.Warn("You did not configure SERRA_CURRENCY. Assuming \"USD\"")
+		printWarn("SERRA_CURRENCY is not set, assuming USD")
 		return "$"
 	}
 }

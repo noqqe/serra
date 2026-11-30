@@ -46,11 +46,10 @@ func (coll TotalCollection) AddTotal(p PriceEntry) error {
 // FindTotal returns the total value of the collection
 func (coll TotalCollection) FindTotal() (Total, error) {
 	var total Total
-	l := Logger()
 
 	err := coll.FindOne(context.TODO(), bson.D{{"_id", "1"}}).Decode(&total)
 	if err != nil {
-		l.Fatalf("Could not query total data due to connection errors to database: %s", err.Error())
+		fatal("Could not query total data due to connection errors to database: %s", err.Error())
 	}
 
 	return total, nil

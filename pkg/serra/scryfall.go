@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -135,7 +134,7 @@ func queryScryfall(url string) (*http.Response, error) {
 func fetchCard(setName, collectorNumber string) (*Card, error) {
 	resp, err := queryScryfall(fmt.Sprintf("https://api.scryfall.com/cards/%s/%s", setName, collectorNumber))
 	if err != nil {
-		log.Fatalln(err)
+		fatal("%s", err)
 		return &Card{}, err
 	}
 
@@ -146,7 +145,7 @@ func fetchCard(setName, collectorNumber string) (*Card, error) {
 	//we read the response body on the line below.
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatalf("%s", err)
+		fatal("%s", err)
 		return &Card{}, err
 	}
 
@@ -156,7 +155,7 @@ func fetchCard(setName, collectorNumber string) (*Card, error) {
 
 	err = decoder.Decode(val)
 	if err != nil {
-		log.Fatalf("%s", err)
+		fatal("%s", err)
 	}
 
 	return val, nil
@@ -165,7 +164,7 @@ func fetchCard(setName, collectorNumber string) (*Card, error) {
 func fetchSets() (*SetList, error) {
 	resp, err := queryScryfall("https://api.scryfall.com/sets")
 	if err != nil {
-		log.Fatalln(err)
+		fatal("%s", err)
 		return &SetList{}, err
 	}
 
@@ -176,7 +175,7 @@ func fetchSets() (*SetList, error) {
 	//We Read the response body on the line below.
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatalln(err)
+		fatal("%s", err)
 		return &SetList{}, err
 	}
 
@@ -186,7 +185,7 @@ func fetchSets() (*SetList, error) {
 
 	err = decoder.Decode(val)
 	if err != nil {
-		log.Fatalln(err)
+		fatal("%s", err)
 	}
 
 	return val, nil

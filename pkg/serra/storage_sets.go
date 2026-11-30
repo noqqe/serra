@@ -59,28 +59,26 @@ func (client StorageClient) getSetsCollection() SetsCollection {
 // exist yet, keyed by its Scryfall ID. Used by update to write back a set's
 // refreshed data plus appended price history in a single atomic step.
 func (coll SetsCollection) UpsertSet(set *Set) error {
-	l := Logger()
 
 	_, err := coll.ReplaceOne(context.TODO(), bson.M{"_id": set.ID}, set, options.Replace().SetUpsert(true))
 	if err != nil {
-		l.Fatalf("Could not upsert set due to connection errors to database: %s", err.Error())
+		fatal("Could not upsert set due to connection errors to database: %s", err.Error())
 	}
 	return err
 }
 
 // FindSet returns a list of sets by a given filter and sort options.
 func (coll SetsCollection) FindSet(filter, sort bson.D) ([]Set, error) {
-	l := Logger()
 	opts := options.Find().SetSort(sort)
 
 	cursor, err := coll.Find(context.TODO(), filter, opts)
 	if err != nil {
-		l.Fatalf("Could not query set data due to connection errors to database: %s", err.Error())
+		fatal("Could not query set data due to connection errors to database: %s", err.Error())
 	}
 
 	var results []Set
 	if err = cursor.All(context.TODO(), &results); err != nil {
-		l.Fatal(err)
+		fatal("%s", err)
 		return []Set{}, err
 	}
 
@@ -102,7 +100,6 @@ func (coll SetsCollection) FindSetByCode(setcode string) (*Set, error) {
 }
 
 func (coll SetsCollection) UpdateSet(filter, update bson.M) error {
-	l := Logger()
 	// Call the driver's UpdateOne() method and pass filter and update to it
 	_, err := coll.UpdateOne(
 		context.Background(),
@@ -110,7 +107,7 @@ func (coll SetsCollection) UpdateSet(filter, update bson.M) error {
 		update,
 	)
 	if err != nil {
-		l.Fatalf("Could not update data due to connection errors to database: %s", err.Error())
+		fatal("Could not update data due to connection errors to database: %s", err.Error())
 	}
 
 	return nil
