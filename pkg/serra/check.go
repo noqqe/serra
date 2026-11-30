@@ -44,12 +44,12 @@ func checkCard(client StorageClient, cardID string, detail bool) error {
 	entries, err := invColl.FindInventoryEntriesBySetAndCollectorNumber(setName, collectorNumber)
 	if err == nil && len(entries) > 0 {
 		card, _ := cardsColl.FindCardByCollectorNumber(setName, collectorNumber)
-		fmt.Printf("PRESENT %s \"%s\" (%s, %.2f%s) %s\n", cardID, card.Name, card.Rarity, card.getValue(), getCurrency(), strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1))
+		fmt.Printf("PRESENT %s \"%s\" (%s, %s) %s\n", cardID, card.Name, card.Rarity, formatPrice(card.getValue()), strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1))
 	} else {
 		if detail {
 			// fetch card from scyrfall if --detail was given
 			card, _ := fetchCard(setName, collectorNumber)
-			fmt.Printf("MISSING %s \"%s\" (%s, %.2f%s) %s\n", cardID, card.Name, card.Rarity, card.getValue(), getCurrency(), strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1))
+			fmt.Printf("MISSING %s \"%s\" (%s, %s) %s\n", cardID, card.Name, card.Rarity, formatPrice(card.getValue()), strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1))
 		} else {
 			// Just print, the card name was not found
 			fmt.Printf("MISSING \"%s\"\n", cardID)

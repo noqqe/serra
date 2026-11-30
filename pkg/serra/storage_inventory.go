@@ -72,7 +72,7 @@ func finishSuffix(finish string) string {
 // formatted because add colors it (which also triggers the cash cue) while
 // remove does not.
 func variantLabel(card *Card, value, finish, language, condition string) string {
-	parts := []string{card.Set + "/" + card.CollectorNumber, card.Rarity, value + getCurrency()}
+	parts := []string{card.Set + "/" + card.CollectorNumber, card.Rarity, getCurrency() + value}
 	if finish != FinishNonfoil {
 		parts = append(parts, finish)
 	}

@@ -89,11 +89,11 @@ func showValueStats(owned []OwnedCard, totalcoll TotalCollection) {
 
 	// Total Value
 	fmt.Printf("\n%s\n", Green("Total Value"))
-	fmt.Printf("Total: %s%s\n", Pink("%.2f", totalValue), Pink(getCurrency()))
-	fmt.Printf("Normal: %s%s\n", Pink("%.2f", value), Pink(getCurrency()))
-	fmt.Printf("Foils: %s%s\n", Pink("%.2f", valueFoil), Pink(getCurrency()))
+	fmt.Printf("Total: %s%s\n", Pink(getCurrency()), Pink("%.2f", totalValue))
+	fmt.Printf("Normal: %s%s\n", Pink(getCurrency()), Pink("%.2f", value))
+	fmt.Printf("Foils: %s%s\n", Pink(getCurrency()), Pink("%.2f", valueFoil))
 	if countAll > 0 {
-		fmt.Printf("Average Card: %s%s\n", Pink("%.2f", totalValue/float64(countAll)), Pink(getCurrency()))
+		fmt.Printf("Average Card: %s%s\n", Pink(getCurrency()), Pink("%.2f", totalValue/float64(countAll)))
 	}
 
 	total, _ := totalcoll.FindTotal()
@@ -337,13 +337,13 @@ func showPriceDistributionStats(owned []OwnedCard) {
 	for i, step := range priceDistributionSteps {
 		var label string
 		if i == 0 {
-			label = fmt.Sprintf(">= %.2f%s", step, cur)
+			label = fmt.Sprintf(">= %s%.2f", cur, step)
 		} else {
-			label = fmt.Sprintf("%.2f - %.2f%s", step, priceDistributionSteps[i-1], cur)
+			label = fmt.Sprintf("%s%.2f - %s%.2f", cur, step, cur, priceDistributionSteps[i-1])
 		}
-		fmt.Printf("%s: %s (%s%s)\n", label, Purple("%d", counts[i]), Pink("%.2f", sums[i]), Pink(cur))
+		fmt.Printf("%s: %s (%s%s)\n", label, Purple("%d", counts[i]), Pink(cur), Pink("%.2f", sums[i]))
 	}
 	last := priceDistributionSteps[len(priceDistributionSteps)-1]
-	fmt.Printf("< %.2f%s: %s (%s%s)\n", last, cur, Purple("%d", counts[len(priceDistributionSteps)]), Pink("%.2f", sums[len(priceDistributionSteps)]), Pink(cur))
+	fmt.Printf("< %s%.2f: %s (%s%s)\n", cur, last, Purple("%d", counts[len(priceDistributionSteps)]), Pink(cur), Pink("%.2f", sums[len(priceDistributionSteps)]))
 	fmt.Printf("No price: %s\n", Purple("%d", counts[noPrice]))
 }

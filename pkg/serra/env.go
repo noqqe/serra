@@ -1,6 +1,7 @@
 package serra
 
 import (
+	"fmt"
 	"os"
 )
 
@@ -28,4 +29,20 @@ func getCurrency() string {
 		printWarn("SERRA_CURRENCY is not set, assuming USD")
 		return "$"
 	}
+}
+
+// formatPrice renders a value with the currency sign in front, e.g. $1.20.
+func formatPrice(v float64) string {
+	return fmt.Sprintf("%s%.2f", getCurrency(), v)
+}
+
+// formatPriceDelta renders a signed difference with the currency sign
+// between sign and number, e.g. +$1.20 / -€0.35.
+func formatPriceDelta(v float64) string {
+	sign := "+"
+	if v < 0 {
+		sign = "-"
+		v = -v
+	}
+	return sign + formatPrice(v)
 }

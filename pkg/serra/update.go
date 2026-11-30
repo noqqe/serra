@@ -268,7 +268,7 @@ func updateTotal(client StorageClient) error {
 	if getCurrency() != EUR {
 		total = t.Usd + t.UsdFoil
 	}
-	printSuccess("Total collection value is now %s%s", Yellow("%.02f", total), Yellow(getCurrency()))
+	printSuccess("Total collection value is now %s%s", Yellow(getCurrency()), Yellow("%.02f", total))
 
 	err = totalcoll.AddTotal(t)
 	if err != nil {

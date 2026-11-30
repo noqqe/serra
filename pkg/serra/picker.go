@@ -41,7 +41,7 @@ func cardPreview(card Card, finish string) string {
 	fmt.Fprintf(&b, "Number:  %s\n", card.CollectorNumber)
 	fmt.Fprintf(&b, "Rarity:  %s\n", card.Rarity)
 	fmt.Fprintf(&b, "Type:    %s\n", card.TypeLine)
-	fmt.Fprintf(&b, "Value:   %.2f%s%s\n", card.valueForFinish(finish), getCurrency(), finishSuffix(finish))
+	fmt.Fprintf(&b, "Value:   %s%s\n", formatPrice(card.valueForFinish(finish)), finishSuffix(finish))
 	return b.String()
 }
 

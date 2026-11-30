@@ -176,12 +176,12 @@ func Gains(limit float64, sortDir int) error {
 	fmt.Printf("%s\n", Purple("Cards"))
 	for _, g := range cardGains {
 		c := cardsByID[g.CardID]
-		fmt.Printf("%+.0f%% %s %s (%.2f->%s%s) \n", g.Rate, c.Name, Yellow("(%s/%s)", c.Set, c.CollectorNumber), g.Old, Green("%.2f", g.Current), Green(getCurrency()))
+		fmt.Printf("%+.0f%% %s %s (%s->%s%s) \n", g.Rate, c.Name, Yellow("(%s/%s)", c.Set, c.CollectorNumber), formatPrice(g.Old), Green(getCurrency()), Green("%.2f", g.Current))
 	}
 
 	fmt.Printf("\n%s\n", Purple("Sets"))
 	for _, g := range setGains {
-		fmt.Printf("%+.0f%% %s %s (%.2f->%s%s)\n", g.Rate, g.Set.Name, Yellow("(%s)", g.Set.Code), g.Old, Green("%.2f", g.Current), Green(getCurrency()))
+		fmt.Printf("%+.0f%% %s %s (%s->%s%s)\n", g.Rate, g.Set.Name, Yellow("(%s)", g.Set.Code), formatPrice(g.Old), Green(getCurrency()), Green("%.2f", g.Current))
 	}
 	return nil
 

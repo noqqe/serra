@@ -109,7 +109,7 @@ func showSetList(sets []SetsResult) {
 		setobj := byCode[set.Code]
 		fmt.Printf("* %s %s (%s)\n", fmt.Sprintf("%.4s", set.Release), Purple(set.ID), Cyan(set.Code))
 		fmt.Printf("  Cards: %s Total: %d \n", Yellow("%d/%d", set.Unique, setobj.CardCount), set.Count)
-		fmt.Printf("  Value: %s%s\n", Pink("%.2f", set.Value), Pink(getCurrency()))
+		fmt.Printf("  Value: %s%s\n", Pink(getCurrency()), Pink("%.2f", set.Value))
 		fmt.Println()
 	}
 }
@@ -158,11 +158,11 @@ func ShowSet(setname string) error {
 	fmt.Printf("Foil Cards: %d\n", foilCount)
 
 	fmt.Printf("\n%s\n", Purple("Current Value"))
-	fmt.Printf("Total: %dx %s%s\n", normalCount+foilCount+etchedCount, Yellow("%.2f", totalValue), Yellow(getCurrency()))
-	fmt.Printf("Normal: %dx %s%s\n", normalCount, Yellow("%.2f", normalValue), Yellow(getCurrency()))
-	fmt.Printf("Foil: %dx %s%s\n", foilCount, Yellow("%.2f", foilValue), Yellow(getCurrency()))
+	fmt.Printf("Total: %dx %s%s\n", normalCount+foilCount+etchedCount, Yellow(getCurrency()), Yellow("%.2f", totalValue))
+	fmt.Printf("Normal: %dx %s%s\n", normalCount, Yellow(getCurrency()), Yellow("%.2f", normalValue))
+	fmt.Printf("Foil: %dx %s%s\n", foilCount, Yellow(getCurrency()), Yellow("%.2f", foilValue))
 	if etchedCount > 0 {
-		fmt.Printf("Etched: %dx %s%s\n", etchedCount, Yellow("%.2f", etchedValue), Yellow(getCurrency()))
+		fmt.Printf("Etched: %dx %s%s\n", etchedCount, Yellow(getCurrency()), Yellow("%.2f", etchedValue))
 	}
 
 	fmt.Printf("\n%s\n", Purple("Rarities"))
@@ -179,7 +179,7 @@ func ShowSet(setname string) error {
 	// Calc counter to show 10 cards or less
 	ccards := min(10, len(cards))
 	for _, card := range cards[:ccards] {
-		fmt.Printf("* %s (%s/%s) %s%s\n", Purple(card.Name), set.Code, card.CollectorNumber, Yellow("%.2f", card.getValue()), Yellow(getCurrency()))
+		fmt.Printf("* %s (%s/%s) %s%s\n", Purple(card.Name), set.Code, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()))
 	}
 
 	return nil

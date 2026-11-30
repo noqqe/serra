@@ -363,17 +363,17 @@ func showCardList(cards []OwnedCard, detail bool) {
 	var total float64
 	if detail {
 		for _, card := range cards {
-			fmt.Printf("* %dx %s (%s/%s) %s%s %s\n", card.Count+card.CountFoil+card.CountEtched, Purple(card.Name), card.Set, card.CollectorNumber, Yellow("%.2f", card.getValue()), Yellow(getCurrency()), DarkGray(strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1)))
+			fmt.Printf("* %dx %s (%s/%s) %s%s %s\n", card.Count+card.CountFoil+card.CountEtched, Purple(card.Name), card.Set, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()), DarkGray(strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1)))
 			total = total + card.getValue()*float64(card.Count) + card.getFoilValue()*float64(card.CountFoil) + card.getEtchedValue()*float64(card.CountEtched)
 		}
 	} else {
 		for _, card := range cards {
-			fmt.Printf("* %dx %s (%s/%s) %s%s\n", card.Count+card.CountFoil+card.CountEtched, Purple(card.Name), card.Set, card.CollectorNumber, Yellow("%.2f", card.getValue()), Yellow(getCurrency()))
+			fmt.Printf("* %dx %s (%s/%s) %s%s\n", card.Count+card.CountFoil+card.CountEtched, Purple(card.Name), card.Set, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()))
 			total = total + card.getValue()*float64(card.Count) + card.getFoilValue()*float64(card.CountFoil) + card.getEtchedValue()*float64(card.CountEtched)
 		}
 	}
 
-	fmt.Printf("\nTotal Value: %s%s\n", Yellow("%.2f", total), Yellow(getCurrency()))
+	fmt.Printf("\nTotal Value: %s%s\n", Yellow(getCurrency()), Yellow("%.2f", total))
 
 }
 
@@ -391,10 +391,10 @@ func showCardDetails(card *OwnedCard) error {
 	fmt.Printf("Scryfall: %s\n", strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1))
 
 	fmt.Printf("\n%s\n", Green("Current Values"))
-	fmt.Printf("* Normal: %dx %s%s %s\n", card.Count, Yellow("%.2f", card.getValue()), Yellow(getCurrency()), DarkGray("(%.2f)", float64(card.Count)*card.getValue()))
-	fmt.Printf("* Foil: %dx %s%s %s\n", card.CountFoil, Yellow("%.2f", card.getFoilValue()), Yellow(getCurrency()), DarkGray("(%.2f)", float64(card.CountFoil)*card.getFoilValue()))
+	fmt.Printf("* Normal: %dx %s%s %s\n", card.Count, Yellow(getCurrency()), Yellow("%.2f", card.getValue()), DarkGray("(%.2f)", float64(card.Count)*card.getValue()))
+	fmt.Printf("* Foil: %dx %s%s %s\n", card.CountFoil, Yellow(getCurrency()), Yellow("%.2f", card.getFoilValue()), DarkGray("(%.2f)", float64(card.CountFoil)*card.getFoilValue()))
 	if card.CountEtched > 0 {
-		fmt.Printf("* Etched: %dx %s%s %s\n", card.CountEtched, Yellow("%.2f", card.getEtchedValue()), Yellow(getCurrency()), DarkGray("(%.2f)", float64(card.CountEtched)*card.getEtchedValue()))
+		fmt.Printf("* Etched: %dx %s%s %s\n", card.CountEtched, Yellow(getCurrency()), Yellow("%.2f", card.getEtchedValue()), DarkGray("(%.2f)", float64(card.CountEtched)*card.getEtchedValue()))
 	}
 
 	if inInventory {

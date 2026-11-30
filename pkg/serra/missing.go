@@ -73,7 +73,7 @@ cards you dont own (yet) :)`,
 			})
 
 			for _, card := range missingCards {
-				fmt.Printf("%s\t(%s, %s)\t%s%s\t%s (%s)\n", Purple("%s/%s", card.Set, card.CollectorNumber), string([]rune(card.Rarity)[0]), DarkGray("https://scryfall.com/card/%s/%s", card.Set, card.CollectorNumber), Green("%.02f", card.getValue()), Green(getCurrency()), card.Name, card.SetName)
+				fmt.Printf("%s\t(%s, %s)\t%s%s\t%s (%s)\n", Purple("%s/%s", card.Set, card.CollectorNumber), string([]rune(card.Rarity)[0]), DarkGray("https://scryfall.com/card/%s/%s", card.Set, card.CollectorNumber), Green(getCurrency()), Green("%.02f", card.getValue()), card.Name, card.SetName)
 			}
 		}
 

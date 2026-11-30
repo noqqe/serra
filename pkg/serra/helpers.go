@@ -179,19 +179,19 @@ func showPriceHistory(prices []PriceEntry, prefix string, total bool) {
 
 		// always display first history entry
 		if i == 0 {
-			fmt.Printf("%s%s %.2f%s\n", prefix, stringToTime(e.Date), value, getCurrency())
+			fmt.Printf("%s%s %s\n", prefix, stringToTime(e.Date), formatPrice(value))
 			before = value
 			continue
 		}
 
 		// price increased or first or last element in history
 		if (value >= before && before != 0) && (diffPercent > 5 || i+1 == last) {
-			fmt.Printf("%s%s %s%s (%+.2f%%, %+.2f%s)\n", prefix, stringToTime(e.Date), Green("%.2f", value), Green(getCurrency()), diffPercent, value-before, getCurrency())
+			fmt.Printf("%s%s %s%s (%+.2f%%, %s)\n", prefix, stringToTime(e.Date), Green(getCurrency()), Green("%.2f", value), diffPercent, formatPriceDelta(value-before))
 		}
 
 		// price decreased or first or last element in history
 		if (value < before) && (diffPercent < -5 || i+1 == last) {
-			fmt.Printf("%s%s %s%s (%+.2f%%, %+.2f%s)\n", prefix, stringToTime(e.Date), Red("%.2f", value), Red(getCurrency()), diffPercent, value-before, getCurrency())
+			fmt.Printf("%s%s %s%s (%+.2f%%, %s)\n", prefix, stringToTime(e.Date), Red(getCurrency()), Red("%.2f", value), diffPercent, formatPriceDelta(value-before))
 		}
 
 		before = value
