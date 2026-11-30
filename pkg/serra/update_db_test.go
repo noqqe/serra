@@ -216,9 +216,20 @@ func TestUpdateFlowSetErrors(t *testing.T) {
 	}
 }
 
+// GetSetByCode returns nil for a code missing from Scryfall's set list
+// (e.g. a typo in `serra update <code>`); neither step may dereference it.
 func TestUpdateFlowSetUnknownSetCode(t *testing.T) {
-	testDB(t)
-	t.Skip("BUG: `serra update <code>` with a code missing from Scryfall's set list passes GetSetByCode's nil to updateSet, which dereferences it (update.go: `setCode != updatedSet.Code`) and panics; updateCardsOfSet does the same via updatedSet.ReleasedAt once cards of that set are owned")
+	client := testDB(t)
+	// Own a card in that set, so updateCardsOfSet gets past its
+	// "nothing owned" early return.
+	c2Own(t, client, testCard("zzz", "1"), FinishNonfoil, "en", "nm", 1)
+
+	if err := updateCardsOfSet(client, "zzz", nil, bulkCardIndex{}); err == nil {
+		t.Error("updateCardsOfSet with an unknown set returned nil, want an error")
+	}
+	if err := updateSet(client, "zzz", nil); err == nil {
+		t.Error("updateSet with an unknown set returned nil, want an error")
+	}
 }
 
 func TestUpdateFlowTotal(t *testing.T) {

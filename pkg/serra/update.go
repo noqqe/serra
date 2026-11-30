@@ -60,8 +60,13 @@ var updateCmd = &cobra.Command{
 
 		if len(setCodes) > 0 {
 			for _, setCode := range setCodes {
-				updateCardsOfSet(client, setCode, updatedSets.GetSetByCode(setCode), bulkIndex)
-				updateSet(client, setCode, updatedSets.GetSetByCode(setCode))
+				updatedSet := updatedSets.GetSetByCode(setCode)
+				if updatedSet == nil {
+					printWarn("Skipped %s · not a set code Scryfall knows", setCode)
+					continue
+				}
+				updateCardsOfSet(client, setCode, updatedSet, bulkIndex)
+				updateSet(client, setCode, updatedSet)
 			}
 		} else {
 			for _, set := range updatedSets.Data {
@@ -125,6 +130,10 @@ func importBulkCards(client StorageClient, updatedCards []Card) error {
 // that set.
 func updateCardsOfSet(client StorageClient, setCode string, updatedSet *Set, bulkIndex bulkCardIndex) error {
 
+	if updatedSet == nil {
+		return fmt.Errorf("set %s is not known to Scryfall", setCode)
+	}
+
 	invColl := client.getInventoryCollection()
 
 	// fetch all inventory entries owned in this set
@@ -187,6 +196,10 @@ func updateCardsOfSet(client StorageClient, setCode string, updatedSet *Set, bul
 }
 
 func updateSet(client StorageClient, setCode string, updatedSet *Set) error {
+
+	if updatedSet == nil {
+		return fmt.Errorf("set %s is not known to Scryfall", setCode)
+	}
 
 	if setCode != updatedSet.Code {
 		return errors.New("set code mismatch between stored set and updated set")
