@@ -66,13 +66,13 @@ func finishSuffix(finish string) string {
 }
 
 // variantLabel renders a card variant the same way in every add/remove status
-// line: Name (rarity, value, finish, language, condition). Finish,
+// line: Name (set/number, rarity, value, finish, language, condition). Finish,
 // language and condition only show up when they differ from the default, so
 // the common case (nonfoil, en, nm) stays short. value is passed in already
 // formatted because add colors it (which also triggers the cash cue) while
 // remove does not.
 func variantLabel(card *Card, value, finish, language, condition string) string {
-	parts := []string{card.Rarity, value + getCurrency()}
+	parts := []string{card.Set + "/" + card.CollectorNumber, card.Rarity, value + getCurrency()}
 	if finish != FinishNonfoil {
 		parts = append(parts, finish)
 	}
