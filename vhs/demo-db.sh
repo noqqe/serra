@@ -14,6 +14,9 @@
 #   vhs/demo-db.sh down    # remove the container
 #   vhs/demo-db.sh uri     # print the MONGODB_URI the tapes use
 #
+# The container runtime defaults to docker; set DOCKER=podman (or pass it to
+# task, e.g. "task gifs DOCKER=podman") to use another one.
+#
 # Everything is reachable from the tapes via MONGODB_URI, so nothing here
 # touches the database your own $MONGODB_URI points at.
 
@@ -21,7 +24,9 @@ set -euo pipefail
 
 CONTAINER="${SERRA_DEMO_CONTAINER:-serra-vhs-demo}"
 PORT="${SERRA_DEMO_PORT:-27117}"
-IMAGE="${SERRA_DEMO_IMAGE:-mongo:8}"
+IMAGE="${SERRA_DEMO_IMAGE:-docker.io/library/mongo:8}"
+# Container runtime; anything docker-compatible works, e.g. DOCKER=podman.
+DOCKER="${DOCKER:-docker}"
 URI="mongodb://127.0.0.1:${PORT}"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,36 +37,36 @@ log() { printf '\033[1;35m==>\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
 # mongosh lives inside the container, so we never need it on the host.
-mongosh_eval() { docker exec -i "$CONTAINER" mongosh --quiet serra --eval "$1"; }
+mongosh_eval() { "$DOCKER" exec -i "$CONTAINER" mongosh --quiet serra --eval "$1"; }
 
 # Reads a script from stdin. It has to go in as a --file rather than on
 # mongosh's stdin: stdin is evaluated statement by statement like a REPL,
 # which breaks function hoisting and echoes every declaration back.
 mongosh_file() {
-	docker exec -i "$CONTAINER" sh -c 'cat >/tmp/seed.js && mongosh --quiet serra --file /tmp/seed.js'
+	"$DOCKER" exec -i "$CONTAINER" sh -c 'cat >/tmp/seed.js && mongosh --quiet serra --file /tmp/seed.js'
 }
 
 check_prerequisites() {
-	command -v docker >/dev/null || die "docker is required to run the demo database"
-	docker info >/dev/null 2>&1 || die "the docker daemon is not running"
+	command -v "$DOCKER" >/dev/null || die "$DOCKER is required to run the demo database - pick another runtime with DOCKER=podman"
+	"$DOCKER" info >/dev/null 2>&1 || die "the $DOCKER daemon is not running"
 	command -v python3 >/dev/null || die "python3 is required to import the set list"
 	[ -x "$SERRA" ] || die "no serra binary at $SERRA - run 'task build' first"
 }
 
 start_container() {
-	if docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+	if "$DOCKER" ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
 		log "reusing running container $CONTAINER"
-	elif docker ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+	elif "$DOCKER" ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
 		log "starting existing container $CONTAINER"
-		docker start "$CONTAINER" >/dev/null
+		"$DOCKER" start "$CONTAINER" >/dev/null
 	else
 		log "creating container $CONTAINER from $IMAGE on port $PORT"
-		docker run -d --name "$CONTAINER" -p "${PORT}:27017" "$IMAGE" >/dev/null
+		"$DOCKER" run -d --name "$CONTAINER" -p "${PORT}:27017" "$IMAGE" >/dev/null
 	fi
 
 	log "waiting for mongo to accept connections"
 	for _ in $(seq 1 60); do
-		if docker exec "$CONTAINER" mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1; then
+		if "$DOCKER" exec "$CONTAINER" mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1; then
 			return 0
 		fi
 		sleep 1
@@ -265,7 +270,7 @@ reset)
 	;;
 down)
 	log "removing container $CONTAINER"
-	docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+	"$DOCKER" rm -f "$CONTAINER" >/dev/null 2>&1 || true
 	;;
 uri)
 	printf '%s\n' "$URI"

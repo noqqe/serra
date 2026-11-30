@@ -9,8 +9,9 @@ vars:
   # takes by far the longest.
   GIF_TAPES: stats card sets set check missing tops flops migrate web add remove update
 
-  # Container runtime and throwaway MongoDB for the database tests.
-  # Override the runtime with e.g. "task test:integration DOCKER=podman".
+  # Container runtime for the throwaway MongoDBs of the database tests and
+  # the gif recordings. Override it with e.g. "task test:integration
+  # DOCKER=podman" or "task gifs DOCKER=podman".
   DOCKER: '{{.DOCKER | default "docker"}}'
   TEST_MONGO_CONTAINER: serra-test-mongo
   TEST_MONGO_PORT: 27217
@@ -59,8 +60,10 @@ tasks:
       - "./serra"
 
   gifs:
-    desc: Re-record all README gifs into imgs/ (needs vhs and docker)
+    desc: Re-record all README gifs into imgs/ (needs vhs and docker, or DOCKER=podman)
     deps: [build]
+    env:
+      DOCKER: '{{.DOCKER}}'
     preconditions:
       - sh: command -v vhs
         msg: "vhs is not installed - see https://github.com/charmbracelet/vhs"
@@ -75,6 +78,8 @@ tasks:
   gif:
     desc: Re-record a single gif, e.g. "task gif -- stats"
     deps: [build]
+    env:
+      DOCKER: '{{.DOCKER}}'
     preconditions:
       - sh: command -v vhs
         msg: "vhs is not installed - see https://github.com/charmbracelet/vhs"
@@ -87,11 +92,15 @@ tasks:
   gifs:db:
     desc: Start and seed the throwaway demo database the gifs are recorded against
     deps: [build]
+    env:
+      DOCKER: '{{.DOCKER}}'
     cmds:
       - vhs/demo-db.sh up
 
   gifs:clean:
     desc: Remove the demo database container again
+    env:
+      DOCKER: '{{.DOCKER}}'
     cmds:
       - vhs/demo-db.sh down
 

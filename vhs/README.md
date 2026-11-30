@@ -19,7 +19,7 @@ cd vhs && vhs stats.tape
 ## What you need
 
 * [`vhs`](https://github.com/charmbracelet/vhs) — `brew install vhs`
-* `docker`, for the throwaway database described below
+* `docker` or `podman` (`task gifs DOCKER=podman`, or `DOCKER=podman vhs/demo-db.sh ...`), for the throwaway database described below
 * network access — seeding pulls real card data from Scryfall
 
 Record locally, not in CI: `serra` opens an audio device to play its
