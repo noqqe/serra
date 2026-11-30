@@ -97,6 +97,7 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 
 	setName, collectorNumber, err := parseCardID(cardID)
 	if err != nil {
+		go playSoundNegative()
 		return err
 	}
 
@@ -110,6 +111,7 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 
 	card, err := cardsColl.FindCardByCollectorNumber(setName, collectorNumber)
 	if err != nil {
+		go playSoundNegative()
 		l.Error(err)
 		return err
 	}
@@ -117,15 +119,18 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 	id := inventoryID(card.ID, finish, language, condition)
 	entry, err := invColl.FindInventoryEntry(id)
 	if err != nil {
+		go playSoundNegative()
 		l.Errorf("No \"%s\" (%s, %s, %s) in the collection", card.Name, language, condition, finish)
 		return errors.New("card variant not in collection")
 	}
 
 	if entry.Count < count {
+		go playSoundNegative()
 		l.Errorf("Only %d \"%s\" (%s, %s, %s) in the collection, cannot remove %d", entry.Count, card.Name, language, condition, finish, count)
 		return errors.New("not enough copies in collection")
 	}
 
+	go playSoundPositive()
 	remaining := entry.Count - count
 	if remaining <= 0 {
 		invColl.RemoveInventoryEntry(id)

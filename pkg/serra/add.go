@@ -141,6 +141,7 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 
 	setName, collectorNumber, err := parseCardID(cardID)
 	if err != nil {
+		go playSoundNegative()
 		return err
 	}
 
@@ -157,10 +158,12 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 	if err != nil {
 		card, err = fetchCard(setName, collectorNumber)
 		if err != nil {
+			go playSoundNegative()
 			l.Warn(err)
 			return err
 		}
 		if err := cardsColl.UpsertCard(card); err != nil {
+			go playSoundNegative()
 			l.Warn(err)
 			return err
 		}
@@ -178,6 +181,7 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 
 	entry, err := invColl.IncrementInventory(card.ID, setName, collectorNumber, finish, language, condition, count, snapshot)
 	if err != nil {
+		go playSoundNegative()
 		l.Warn(err)
 		return err
 	}
