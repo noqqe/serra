@@ -52,22 +52,16 @@ func missing(a, b []string) []string {
 
 // parseCardID parses a card ID in the format
 // "set/collector_number" and returns the set code and collector number.
-// Returns an error if the format is invalid
+// Returns an error if the format is invalid, including when either part is
+// empty ("usg/", "/17"). Anything after a second slash is ignored.
 func parseCardID(cardID string) (string, string, error) {
-	if len(strings.Split(cardID, "/")) < 2 || strings.Split(cardID, "/")[1] == "" {
+	parts := strings.Split(cardID, "/")
+	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
 		printError("Invalid card %s, expected set/collector number (e.g. usg/13)", cardID)
 		return "", "", errors.New("set code and collector number must be provided in format set/collector_number (ex. usg/23)")
 	}
 
-	setCode := strings.Split(cardID, "/")[0]
-	collectorNumber := strings.Split(cardID, "/")[1]
-
-	if collectorNumber == "" {
-		printError("Invalid card %s, expected set/collector number (e.g. usg/13)", cardID)
-		return "", "", errors.New("set code and collector number must be provided in format set/collector_number (ex. usg/23)")
-	}
-
-	return setCode, collectorNumber, nil
+	return parts[0], parts[1], nil
 }
 
 // convertManaSymbols converts a slice of mana symbols to a string of their

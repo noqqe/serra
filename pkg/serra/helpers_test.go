@@ -58,6 +58,8 @@ func TestParseCardID(t *testing.T) {
 		{in: "usg/17/extra", set: "usg", num: "17"},
 		{in: "usg", wantErr: true, wantStderr: true},
 		{in: "usg/", wantErr: true, wantStderr: true},
+		{in: "/17", wantErr: true, wantStderr: true},
+		{in: "/", wantErr: true, wantStderr: true},
 		{in: "", wantErr: true, wantStderr: true},
 	}
 	for _, tt := range tests {
