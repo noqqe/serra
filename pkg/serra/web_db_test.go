@@ -126,3 +126,16 @@ func TestIndexPageMissingTemplates(t *testing.T) {
 		t.Errorf("status = %d, want 500", rec.Code)
 	}
 }
+
+// The count column shows copies of every finish, including etched.
+func TestIndexPageCountIncludesEtched(t *testing.T) {
+	client := testDB(t)
+	t.Chdir("../..")
+	c2Own(t, client, testCard("cmr", "1"), FinishNonfoil, "en", "nm", 1)
+	c2Own(t, client, testCard("cmr", "1"), FinishEtched, "en", "nm", 2)
+
+	body := c2Get(t, "").Body.String()
+	if !strings.Contains(body, `<span class="count">3</span>`) {
+		t.Errorf("body does not show a count of 3 for 1 nonfoil + 2 etched:\n%s", body)
+	}
+}

@@ -345,3 +345,16 @@ func TestShowCardInvalidID(t *testing.T) {
 		t.Error("expected error for invalid card id")
 	}
 }
+
+// --min-count counts copies of every finish, including etched.
+func TestCardsMinCountIncludesEtched(t *testing.T) {
+	client := testDB(t)
+	c2ResetFlags(t)
+	c2Own(t, client, testCard("cmr", "1"), FinishEtched, "en", "nm", 2)
+
+	count = 2
+	got := c2Names(Cards("", "", "", "", "", "", false, false, 0, 0, "", "", "", false))
+	if len(got) != 1 {
+		t.Errorf("Cards() with --min-count 2 and 2 etched copies = %v, want the card", got)
+	}
+}

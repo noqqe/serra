@@ -516,7 +516,7 @@
         <tbody>
           {{range .Cards}}
           <tr>
-            <td class="num"><span class="count">{{ add .Count .CountFoil }}</span>{{ if .CountFoil }}<span class="foil" title="{{ .CountFoil }} foil">✦</span>{{ end }}</td>
+            <td class="num"><span class="count">{{ .TotalCount }}</span>{{ if .CountFoil }}<span class="foil" title="{{ .CountFoil }} foil">✦</span>{{ end }}</td>
             <td>
               <div class="cardpreview">
                 <a href="{{ .ScryfallURI }}" target="_blank" rel="noopener">{{ .Name }}</a>

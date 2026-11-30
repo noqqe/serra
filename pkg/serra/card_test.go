@@ -86,6 +86,20 @@ func TestSortCards(t *testing.T) {
 		})
 	}
 
+	// Etched copies count too: a card owned only as etched must not sort
+	// as if it were owned zero times.
+	t.Run("count includes etched", func(t *testing.T) {
+		nonfoil := bOwned("tst", "1", 2, 0, 0)
+		nonfoil.Name = "Nonfoil"
+		etchedOnly := bOwned("tst", "2", 0, 0, 3)
+		etchedOnly.Name = "Etched"
+		cards := []OwnedCard{etchedOnly, nonfoil}
+		sortCards(cards, "count")
+		if got, want := bNames(cards), []string{"Nonfoil", "Etched"}; !reflect.DeepEqual(got, want) {
+			t.Errorf("sortCards(count) = %v, want %v", got, want)
+		}
+	})
+
 	t.Run("empty", func(t *testing.T) {
 		sortCards(nil, "value") // must not panic
 	})
@@ -258,4 +272,10 @@ func TestShowCardDetails(t *testing.T) {
 			t.Errorf("expected only the foil history section:\n%s", out)
 		}
 	})
+}
+
+func TestOwnedCardTotalCount(t *testing.T) {
+	if got := bOwned("tst", "1", 1, 2, 4).TotalCount(); got != 7 {
+		t.Errorf("TotalCount() = %d, want 7", got)
+	}
 }

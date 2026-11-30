@@ -64,6 +64,12 @@ type OwnedCard struct {
 	Entries     []InventoryEntry
 }
 
+// TotalCount is the number of copies owned across every finish. Exported so
+// the web template can call it.
+func (c OwnedCard) TotalCount() int64 {
+	return c.Count + c.CountFoil + c.CountEtched
+}
+
 // OwnedCards joins the inventory collection with the cards collection,
 // returning only cards that are actually owned (i.e. have at least one
 // inventory entry), matching the given Scryfall attribute filter.
@@ -283,7 +289,7 @@ func Cards(rarity, set, sortBy, name, oracle, cardType string, reserved, foil bo
 	// filter out cards that do not reach the minimum amount (--min-count)
 	temp := cards[:0]
 	for _, card := range cards {
-		if (card.Count + card.CountFoil) >= count {
+		if card.TotalCount() >= count {
 			temp = append(temp, card)
 		}
 	}
@@ -309,7 +315,7 @@ func sortCards(cards []OwnedCard, sortBy string) {
 		sort.Slice(cards, func(i, j int) bool { return cards[i].Created < cards[j].Created })
 	case "count":
 		sort.Slice(cards, func(i, j int) bool {
-			return (cards[i].Count + cards[i].CountFoil) < (cards[j].Count + cards[j].CountFoil)
+			return cards[i].TotalCount() < cards[j].TotalCount()
 		})
 	default:
 		sort.Slice(cards, func(i, j int) bool { return cards[i].Name < cards[j].Name })
@@ -363,12 +369,12 @@ func showCardList(cards []OwnedCard, detail bool) {
 	var total float64
 	if detail {
 		for _, card := range cards {
-			fmt.Printf("* %dx %s (%s/%s) %s%s %s\n", card.Count+card.CountFoil+card.CountEtched, Purple(card.Name), card.Set, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()), DarkGray(strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1)))
+			fmt.Printf("* %dx %s (%s/%s) %s%s %s\n", card.TotalCount(), Purple(card.Name), card.Set, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()), DarkGray(strings.Replace(card.ScryfallURI, "?utm_source=api", "", 1)))
 			total = total + card.getValue()*float64(card.Count) + card.getFoilValue()*float64(card.CountFoil) + card.getEtchedValue()*float64(card.CountEtched)
 		}
 	} else {
 		for _, card := range cards {
-			fmt.Printf("* %dx %s (%s/%s) %s%s\n", card.Count+card.CountFoil+card.CountEtched, Purple(card.Name), card.Set, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()))
+			fmt.Printf("* %dx %s (%s/%s) %s%s\n", card.TotalCount(), Purple(card.Name), card.Set, card.CollectorNumber, Yellow(getCurrency()), Yellow("%.2f", card.getValue()))
 			total = total + card.getValue()*float64(card.Count) + card.getFoilValue()*float64(card.CountFoil) + card.getEtchedValue()*float64(card.CountEtched)
 		}
 	}
