@@ -17,14 +17,16 @@ vars:
 
 tasks:
   test:
-    desc: Run the unit tests (database tests are skipped)
+    desc: Run the unit tests (database tests are skipped); -f bypasses go's test cache
     cmds:
-      - go test ./...
+      # Task always runs this (no sources), so the only cache in play is
+      # go's own test cache - "task -f" opts out of it.
+      - go test {{if .CLI_FORCE}}-count=1 {{end}}./...
 
   test:cover:
-    desc: Run the unit tests and print per-function coverage
+    desc: Run the unit tests and print per-function coverage; -f bypasses go's test cache
     cmds:
-      - go test -coverprofile=coverage.out ./...
+      - go test {{if .CLI_FORCE}}-count=1 {{end}}-coverprofile=coverage.out ./...
       - go tool cover -func=coverage.out | tail -1
 
   test:integration:
