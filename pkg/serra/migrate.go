@@ -197,7 +197,16 @@ func runMigration() error {
 		}
 	}
 
-	printSuccess("Migration finished: %d cards, %d inventory entries", migratedCards, migratedEntries)
+	// Cards that were cached but never owned still carry the legacy fields
+	// (with zero counts). The loop above skips them since there is nothing
+	// to convert, so strip the fields in one go - otherwise the "run serra
+	// migrate" hint would keep coming back after every migration.
+	cleared, err := cardsColl.clearUnownedLegacyFields()
+	if err != nil {
+		printError("Could not clear legacy fields on unowned cards: %s", err.Error())
+	}
+
+	printSuccess("Migration finished: %d cards, %d inventory entries, %d unowned cards cleaned up", migratedCards, migratedEntries, cleared)
 
 	if err := client.ApplySchemaMigrations(); err != nil {
 		fatal("Could not apply schema migrations: %s", err.Error())

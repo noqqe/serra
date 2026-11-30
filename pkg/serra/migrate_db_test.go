@@ -205,3 +205,64 @@ func TestRunMigrationIsIdempotent(t *testing.T) {
 		t.Errorf("entry after re-run = %+v, want count 2 with accumulated history kept", entry)
 	}
 }
+
+// A database whose legacy cards are all cache-only (zero counts) has nothing
+// to convert, but the serra_* fields must still go - otherwise
+// hasLegacyOwnershipData keeps telling the user to run 'serra migrate'.
+func TestRunMigrationClearsUnownedLegacyCards(t *testing.T) {
+	client := testDB(t)
+	c1InsertLegacyDoc(t, client, testCard("usg", "1"), bson.M{
+		"serra_count":      int64(0),
+		"serra_count_foil": int64(0),
+		"serra_prices":     []PriceEntry{{Date: bson.NewDateTimeFromTime(fixedTime), Usd: 1}},
+	})
+	c1InsertLegacyDoc(t, client, testCard("usg", "2"), bson.M{"serra_created": bson.NewDateTimeFromTime(fixedTime)})
+
+	if !client.hasLegacyOwnershipData() {
+		t.Fatal("precondition: seeded database should look legacy")
+	}
+
+	stdout, _ := captureOutput(t, func() {
+		if err := runMigration(); err != nil {
+			t.Errorf("runMigration = %v", err)
+		}
+	})
+	if !strings.Contains(stdout, "2 unowned cards cleaned up") {
+		t.Errorf("stdout = %q, want 2 unowned cards cleaned up", stdout)
+	}
+
+	if client.hasLegacyOwnershipData() {
+		t.Error("database still looks legacy after migrating")
+	}
+	n, err := client.getCardsCollection().CountDocuments(context.TODO(), bson.M{"serra_prices": bson.M{"$exists": true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("%d card(s) still carry serra_prices", n)
+	}
+	if count, _ := client.getInventoryCollection().CountDocuments(context.TODO(), bson.M{}); count != 0 {
+		t.Errorf("inventory has %d entries, want none for unowned cards", count)
+	}
+}
+
+// Cards that still own copies keep their legacy fields: they are cleared
+// only once their conversion succeeded, never by the unowned cleanup.
+func TestClearUnownedLegacyFieldsKeepsOwnedCards(t *testing.T) {
+	client := testDB(t)
+	c1InsertLegacyDoc(t, client, testCard("usg", "1"), bson.M{"serra_count": int64(0)})
+	c1InsertLegacyDoc(t, client, testCard("usg", "2"), bson.M{"serra_count_foil": int64(1)})
+	c1SeedCards(t, client.getCardsCollection(), testCard("usg", "3"))
+
+	n, err := client.getCardsCollection().clearUnownedLegacyFields()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Errorf("cleared %d documents, want 1", n)
+	}
+	owned, _ := client.getCardsCollection().CountDocuments(context.TODO(), bson.M{"serra_count_foil": int64(1)})
+	if owned != 1 {
+		t.Error("owned legacy card lost its serra_count_foil field")
+	}
+}

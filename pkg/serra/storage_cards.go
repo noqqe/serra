@@ -180,6 +180,37 @@ func (coll CardsCollection) clearLegacyFields(cardID string) error {
 	return err
 }
 
+// clearUnownedLegacyFields removes the pre-5.0 ownership fields from every
+// card document that still carries them but owns no copies (all serra_count*
+// fields zero or missing). Such documents have nothing to convert into
+// inventory entries, but as long as the fields linger,
+// hasLegacyOwnershipData keeps reporting the database as unmigrated.
+// Documents with a positive count are left alone: their fields must survive
+// until a conversion has actually succeeded. Returns how many documents were
+// cleaned up.
+func (coll CardsCollection) clearUnownedLegacyFields() (int64, error) {
+	unset := bson.M{}
+	hasAny := bson.A{}
+	for _, field := range legacyOwnershipFields {
+		unset[field] = ""
+		hasAny = append(hasAny, bson.M{field: bson.M{"$exists": true}})
+	}
+	filter := bson.M{
+		"$or": hasAny,
+		"$nor": bson.A{
+			bson.M{"serra_count": bson.M{"$gt": 0}},
+			bson.M{"serra_count_foil": bson.M{"$gt": 0}},
+			bson.M{"serra_count_etched": bson.M{"$gt": 0}},
+		},
+	}
+
+	res, err := coll.UpdateMany(context.TODO(), filter, bson.M{"$unset": unset})
+	if err != nil {
+		return 0, err
+	}
+	return res.ModifiedCount, nil
+}
+
 // UpsertCards upserts a whole batch of cards in one round trip, appending a
 // price snapshot to each card's price history. Used to import the full
 // Scryfall bulk file so that prices can be tracked for every printing,
