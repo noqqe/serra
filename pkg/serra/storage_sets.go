@@ -52,7 +52,7 @@ type SetsCollection struct {
 }
 
 func (client StorageClient) getSetsCollection() SetsCollection {
-	return SetsCollection{client.Database("serra").Collection("sets")}
+	return SetsCollection{client.Database(databaseName).Collection("sets")}
 }
 
 // UpsertSet replaces a set document outright, inserting it if it does not

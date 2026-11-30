@@ -18,7 +18,7 @@ type TotalCollection struct {
 }
 
 func (client StorageClient) getTotalCollection() TotalCollection {
-	return TotalCollection{client.Database("serra").Collection("total")}
+	return TotalCollection{client.Database(databaseName).Collection("total")}
 }
 
 // AddTotal adds a price entry to the total collection

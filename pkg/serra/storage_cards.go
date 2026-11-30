@@ -127,7 +127,7 @@ type CardsCollection struct {
 }
 
 func (client StorageClient) getCardsCollection() CardsCollection {
-	return CardsCollection{client.Database("serra").Collection("cards")}
+	return CardsCollection{client.Database(databaseName).Collection("cards")}
 }
 
 // UpsertCard inserts a card or replaces it in place if it already exists

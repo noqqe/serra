@@ -12,7 +12,11 @@ and `mongodb_queries.md` for schema/query cheatsheet.
 
 ## Commands
 
-    task build              # the real build (default task) - see Taskfile.yaml
+    task                    # default: unit tests, then the real build
+    task build              # the real build - see Taskfile.yaml
+    task test               # unit tests (go test ./...), DB tests skipped
+    task test:integration   # all tests incl. DB ones, against a throwaway
+                            # mongo container (DOCKER=podman to switch runtime)
     go build ./cmd/serra    # same binary, but Version stays "unknown"
     go build ./...          # compile-check everything
     go vet ./...            # static checks - not clean, see below
@@ -31,7 +35,16 @@ literal uses unkeyed fields" warnings for the unkeyed `bson.E{...}` /
 codebase's established style - compare against that baseline rather than
 assuming a change introduced them.
 
-There are no automated tests in this repo (`*_test.go` files do not exist).
+Tests live next to the code in `pkg/serra/*_test.go`; shared scaffolding
+is in `testutil_test.go`. Files named `*_db_test.go` need MongoDB: they call
+`testDB(t)`, which skips unless `SERRA_TEST_MONGODB_URI` is set. `TestMain`
+unsets `MONGODB_URI` and points `databaseName` at `serra_test_<pid>`, so tests
+can never touch the real collection. Three package vars exist purely as test
+seams: `databaseName` (`storage.go`), `scryfallAPI` (`scryfall.go`, swapped
+for an httptest server by `fakeScryfall`) and `exit` (`output.go`, so
+`expectFatal` can observe `fatal()`). Colors are disabled in tests, and the
+cobra flag globals are shared state - tests set and restore them.
+
 There is no linter config beyond `go vet`.
 
 Run the `web` command **from the repo root**: `templates/*.gohtml` and
@@ -162,8 +175,8 @@ be resumed by re-running.
 - `getCurrency()` (`env.go`) reads `SERRA_CURRENCY` and drives which
   Eur/Usd(/Foil/Etched) fields of `PriceEntry` are used everywhere value is
   displayed or compared.
-- The Mongo database name is hardcoded to `serra` in every collection getter;
-  only the host part of `MONGODB_URI` matters.
+- The Mongo database name is always `serra` (`databaseName`, only
+  overridden by tests); only the host part of `MONGODB_URI` matters.
 - `Card` carries no bson tags apart from `_id` and `price_history`, so its
   Mongo field names are the **lowercased Go field names**, not the Scryfall
   JSON names: `collectornumber`, `typeline`, `oracletext`, `coloridentity`,

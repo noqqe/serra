@@ -8,3 +8,4 @@ dist/
 add.log
 .task/**
 .envrc
+coverage.out

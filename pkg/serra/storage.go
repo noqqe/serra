@@ -9,6 +9,10 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
+// databaseName is the Mongo database every collection lives in. It is a
+// variable only so tests can point it at a throwaway database.
+var databaseName = "serra"
+
 // StorageClient is a wrapper around the mongo.Client struct to add methods for
 // reason: https://siongui.github.io/2017/02/11/go-add-method-function-to-type-in-external-package/
 type StorageClient struct {
@@ -54,7 +58,7 @@ var staleIndexes = map[string][]string{
 // rely on and drops known stale ones. It is idempotent: creating an index
 // that already exists is a no-op, and missing stale indexes are skipped.
 func (client StorageClient) ensureIndexes() error {
-	db := client.Database("serra")
+	db := client.Database(databaseName)
 	setNumber := mongo.IndexModel{Keys: bson.D{{"set", 1}, {"collectornumber", 1}}}
 
 	for _, coll := range []string{"cards", "inventory"} {

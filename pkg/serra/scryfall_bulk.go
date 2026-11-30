@@ -32,7 +32,7 @@ func fetchBulkDownloadURL() (string, error) {
 	downloadURL := ""
 
 	// Make an HTTP GET request
-	resp, err := queryScryfall("https://api.scryfall.com/bulk-data")
+	resp, err := queryScryfall(scryfallAPI + "/bulk-data")
 	if err != nil {
 		fatal("Could not fetch bulk data info: %v", err)
 	}

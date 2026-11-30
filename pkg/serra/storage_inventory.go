@@ -90,7 +90,7 @@ type InventoryCollection struct {
 }
 
 func (client StorageClient) getInventoryCollection() InventoryCollection {
-	return InventoryCollection{client.Database("serra").Collection("inventory")}
+	return InventoryCollection{client.Database(databaseName).Collection("inventory")}
 }
 
 // IncrementInventory adds amount copies to the inventory entry identified by

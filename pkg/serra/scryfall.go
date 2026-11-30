@@ -120,6 +120,10 @@ func (c Card) getColoredFoilValue() string {
 	return c.getColoredValueForFinish(FinishFoil)
 }
 
+// scryfallAPI is the base URL of the Scryfall API. It is a variable only so
+// tests can point it at an httptest server.
+var scryfallAPI = "https://api.scryfall.com"
+
 // http getter for scryfall api with custom headers
 func queryScryfall(url string) (*http.Response, error) {
 	client := &http.Client{}
@@ -132,7 +136,7 @@ func queryScryfall(url string) (*http.Response, error) {
 
 // fetchCard fetches a card from scryfall api and return a Card struct
 func fetchCard(setName, collectorNumber string) (*Card, error) {
-	resp, err := queryScryfall(fmt.Sprintf("https://api.scryfall.com/cards/%s/%s", setName, collectorNumber))
+	resp, err := queryScryfall(fmt.Sprintf("%s/cards/%s/%s", scryfallAPI, setName, collectorNumber))
 	if err != nil {
 		fatal("%s", err)
 		return &Card{}, err
@@ -162,7 +166,7 @@ func fetchCard(setName, collectorNumber string) (*Card, error) {
 }
 
 func fetchSets() (*SetList, error) {
-	resp, err := queryScryfall("https://api.scryfall.com/sets")
+	resp, err := queryScryfall(scryfallAPI + "/sets")
 	if err != nil {
 		fatal("%s", err)
 		return &SetList{}, err

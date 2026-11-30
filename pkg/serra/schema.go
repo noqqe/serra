@@ -42,7 +42,7 @@ type schemaMeta struct {
 }
 
 func (client StorageClient) getMetaCollection() *mongo.Collection {
-	return client.Database("serra").Collection("meta")
+	return client.Database(databaseName).Collection("meta")
 }
 
 // getSchemaVersion returns the database's current schema version, and

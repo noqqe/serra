@@ -23,6 +23,10 @@ import (
 //go:embed sounds/*.mp3
 var soundFiles embed.FS
 
+// muteSounds turns every cue into a no-op. Tests set it so running them
+// on a machine with speakers stays quiet.
+var muteSounds bool
+
 var once sync.Once
 var ctx *oto.Context
 
@@ -56,6 +60,9 @@ func initSound() {
 }
 
 func playSound(file string) {
+	if muteSounds {
+		return
+	}
 
 	// These run as fire-and-forget goroutines, so a broken cue must never
 	// take the whole command down with it.

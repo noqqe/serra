@@ -43,8 +43,12 @@ func printError(format string, a ...any) {
 	printLine(os.Stderr, Red("✗"), format, a...)
 }
 
+// exit is os.Exit, swappable so tests can observe a fatal() instead of
+// the test binary exiting.
+var exit = os.Exit
+
 // fatal reports an error and exits the process.
 func fatal(format string, a ...any) {
 	printError(format, a...)
-	os.Exit(1)
+	exit(1)
 }
