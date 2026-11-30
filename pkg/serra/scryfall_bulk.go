@@ -60,40 +60,49 @@ func fetchBulkDownloadURL() (string, error) {
 	return downloadURL, nil
 }
 
+// downloadBulkData saves the bulk file to a temp file and returns its path.
+// The file goes straight into the system temp dir (no directory of its own),
+// so the os.Remove in loadBulkFile leaves nothing behind.
 func downloadBulkData(downloadURL string) (string, error) {
-
-	// Create a temporary directory
-	tempDir, err := os.MkdirTemp("", "download")
-	if err != nil {
-		fatal("Could not create temporary directory: %v", err)
-	}
-	// defer os.RemoveAll(tempDir) // Clean up the directory when done
-
-	// Create a temporary file in the temporary directory
-	tempFile, err := os.CreateTemp(tempDir, "downloaded-*.json") // Adjust the extension if necessary
+	tempFile, err := os.CreateTemp("", "serra-bulk-*.jsonl.gz")
 	if err != nil {
 		fatal("Could not create temporary file: %v", err)
+		return "", err
 	}
-	// defer tempFile.Close() // Ensure we close the file when we're done
+	defer tempFile.Close()
 
-	// Download the file
+	// Anything below that fails leaves a partial file; don't keep it.
+	ok := false
+	defer func() {
+		if !ok {
+			os.Remove(tempFile.Name())
+		}
+	}()
+
 	resp, err := http.Get(downloadURL)
 	if err != nil {
 		fatal("Could not download bulk data: %v", err)
+		return "", err
 	}
-	defer resp.Body.Close() // Make sure to close the response body
+	defer resp.Body.Close()
 
-	// Check for a successful response
 	if resp.StatusCode != http.StatusOK {
 		fatal("Could not download bulk data, Scryfall answered with status %d", resp.StatusCode)
+		return "", fmt.Errorf("unexpected status %d", resp.StatusCode)
 	}
 
-	// Copy the response body to the temporary file
-	_, err = io.Copy(tempFile, resp.Body)
-	if err != nil {
+	if _, err := io.Copy(tempFile, resp.Body); err != nil {
 		fatal("Could not save bulk data: %v", err)
+		return "", err
+	}
+	// Close explicitly so a failed flush is reported, not swallowed by the
+	// deferred Close.
+	if err := tempFile.Close(); err != nil {
+		fatal("Could not save bulk data: %v", err)
+		return "", err
 	}
 
+	ok = true
 	return tempFile.Name(), nil
 }
 

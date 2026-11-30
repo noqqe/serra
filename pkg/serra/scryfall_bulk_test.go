@@ -60,7 +60,7 @@ func TestFetchBulkDownloadURLFatal(t *testing.T) {
 }
 
 func TestDownloadBulkData(t *testing.T) {
-	// downloadBulkData creates its own temp dir; keep it inside the test's.
+	// downloadBulkData writes to the system temp dir; keep it inside the test's.
 	t.Setenv("TMPDIR", t.TempDir())
 	payload := []byte("pretend this is gzip\x00\x01")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -207,5 +207,60 @@ func TestBulkCardIndex(t *testing.T) {
 
 	if _, err := newBulkCardIndex(nil).get("usg", "17"); err == nil {
 		t.Error("expected an error from an empty index")
+	}
+}
+
+// aTempDirEntries lists what is left in dir.
+func aTempDirEntries(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, len(entries))
+	for i, e := range entries {
+		names[i] = e.Name()
+	}
+	return names
+}
+
+// A full download + load cycle (what every `serra update` does) must leave
+// nothing behind in the temp dir - no file, and no directory either.
+func TestDownloadAndLoadBulkDataLeavesNoTempFiles(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+
+	var gz bytes.Buffer
+	zw := gzip.NewWriter(&gz)
+	zw.Write([]byte(`{"id":"x","set":"usg","collector_number":"1"}` + "\n"))
+	zw.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(gz.Bytes())
+	}))
+	defer srv.Close()
+
+	path, err := downloadBulkData(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards, err := loadBulkFile(path)
+	if err != nil || len(cards) != 1 {
+		t.Fatalf("loadBulkFile = (%d cards, %v), want 1 card", len(cards), err)
+	}
+	if left := aTempDirEntries(t, tmp); len(left) != 0 {
+		t.Errorf("temp dir still holds %v after download + load", left)
+	}
+}
+
+// A failed download must not leave a partial file behind.
+func TestDownloadBulkDataFailureLeavesNoTempFiles(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+
+	expectFatal(t, func() { downloadBulkData(srv.URL) })
+	if left := aTempDirEntries(t, tmp); len(left) != 0 {
+		t.Errorf("temp dir still holds %v after a failed download", left)
 	}
 }
