@@ -112,21 +112,23 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 	card, err := cardsColl.FindCardByCollectorNumber(setName, collectorNumber)
 	if err != nil {
 		go playSoundNegative()
-		l.Error(err)
+		l.Errorf("Cannot remove %s - %s", cardID, err)
 		return err
 	}
+
+	label := variantLabel(card, fmt.Sprintf("%.2f", card.valueForFinish(finish)), finish, language, condition)
 
 	id := inventoryID(card.ID, finish, language, condition)
 	entry, err := invColl.FindInventoryEntry(id)
 	if err != nil {
 		go playSoundNegative()
-		l.Errorf("No \"%s\" (%s, %s, %s) in the collection", card.Name, language, condition, finish)
+		l.Errorf("Cannot remove %s - not in collection", label)
 		return errors.New("card variant not in collection")
 	}
 
 	if entry.Count < count {
 		go playSoundNegative()
-		l.Errorf("Only %d \"%s\" (%s, %s, %s) in the collection, cannot remove %d", entry.Count, card.Name, language, condition, finish, count)
+		l.Errorf("Cannot remove %dx %s - only %d in collection", count, label, entry.Count)
 		return errors.New("not enough copies in collection")
 	}
 
@@ -134,11 +136,11 @@ func removeCard(client StorageClient, cardID string, count int64) error {
 	remaining := entry.Count - count
 	if remaining <= 0 {
 		invColl.RemoveInventoryEntry(id)
-		l.Infof("\"%s\" (%.2f%s%s) removed", card.Name, card.valueForFinish(finish), getCurrency(), finishSuffix(finish))
+		remaining = 0
 	} else {
 		invColl.SetInventoryCount(id, remaining)
-		l.Warnf("Reduced card amount of \"%s\" (%.2f%s%s) from %d to %d", card.Name, card.valueForFinish(finish), getCurrency(), finishSuffix(finish), entry.Count, remaining)
 	}
+	l.Infof("Removed %dx %s - now %d in collection", count, label, remaining)
 
 	return nil
 }

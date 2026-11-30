@@ -159,12 +159,12 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 		card, err = fetchCard(setName, collectorNumber)
 		if err != nil {
 			go playSoundNegative()
-			l.Warn(err)
+			l.Errorf("Cannot add %s - %s", cardID, err)
 			return err
 		}
 		if err := cardsColl.UpsertCard(card); err != nil {
 			go playSoundNegative()
-			l.Warn(err)
+			l.Errorf("Cannot add %s - %s", cardID, err)
 			return err
 		}
 	}
@@ -173,7 +173,7 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 	id := inventoryID(card.ID, finish, language, condition)
 	if _, err := invColl.FindInventoryEntry(id); err == nil && unique {
 		go playSoundNegative()
-		l.Warnf("%dx \"%s\" (%s, %s%s%s) not added, because it already exists", count, card.Name, card.Rarity, card.getColoredValueForFinish(finish), getCurrency(), finishSuffix(finish))
+		l.Warnf("Skipped %s - already in collection", variantLabel(card, card.getColoredValueForFinish(finish), finish, language, condition))
 		return nil
 	}
 
@@ -182,12 +182,12 @@ func addCard(client StorageClient, cardID string, unique bool, count int64) erro
 	entry, err := invColl.IncrementInventory(card.ID, setName, collectorNumber, finish, language, condition, count, snapshot)
 	if err != nil {
 		go playSoundNegative()
-		l.Warn(err)
+		l.Errorf("Cannot add %s - %s", cardID, err)
 		return err
 	}
 
 	go playSoundPositive()
-	l.Infof("%dx \"%s\" (%s, %s%s%s) added, now %d in collection", count, card.Name, card.Rarity, card.getColoredValueForFinish(finish), getCurrency(), finishSuffix(finish), entry.Count)
+	l.Infof("Added %dx %s - now %d in collection", count, variantLabel(card, card.getColoredValueForFinish(finish), finish, language, condition), entry.Count)
 
 	return nil
 }

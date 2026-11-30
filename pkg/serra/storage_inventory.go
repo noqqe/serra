@@ -3,6 +3,7 @@ package serra
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -62,6 +63,26 @@ func finishSuffix(finish string) string {
 	default:
 		return ""
 	}
+}
+
+// variantLabel renders a card variant the same way in every add/remove log
+// line: "Name" (rarity, value, finish, language, condition). Finish,
+// language and condition only show up when they differ from the default, so
+// the common case (nonfoil, en, nm) stays short. value is passed in already
+// formatted because add colors it (which also triggers the cash cue) while
+// remove does not.
+func variantLabel(card *Card, value, finish, language, condition string) string {
+	parts := []string{card.Rarity, value + getCurrency()}
+	if finish != FinishNonfoil {
+		parts = append(parts, finish)
+	}
+	if language != DefaultLanguage {
+		parts = append(parts, language)
+	}
+	if condition != DefaultCondition {
+		parts = append(parts, condition)
+	}
+	return fmt.Sprintf("\"%s\" (%s)", card.Name, strings.Join(parts, ", "))
 }
 
 type InventoryCollection struct {
