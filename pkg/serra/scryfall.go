@@ -165,6 +165,32 @@ func fetchCard(setName, collectorNumber string) (*Card, error) {
 	return val, nil
 }
 
+// fetchCardByID fetches a card from scryfall api by its Scryfall ID and
+// returns a Card struct. Used by CSV imports, which often include the exact
+// printing ID even when the set code or collector number is incomplete.
+func fetchCardByID(id string) (*Card, error) {
+	resp, err := queryScryfall(fmt.Sprintf("%s/cards/%s", scryfallAPI, id))
+	if err != nil {
+		return &Card{}, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		return &Card{}, fmt.Errorf("Card %s not found", id)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return &Card{}, err
+	}
+
+	val := &Card{}
+	if err := json.NewDecoder(bytes.NewReader(body)).Decode(val); err != nil {
+		return &Card{}, err
+	}
+	return val, nil
+}
+
 func fetchSets() (*SetList, error) {
 	resp, err := queryScryfall(scryfallAPI + "/sets")
 	if err != nil {

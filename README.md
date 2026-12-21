@@ -67,6 +67,7 @@ The more cards you add, the more fun it gets.
 | Command | What it does |
 | --- | --- |
 | `add` | Add a card to your collection |
+| `import` | Import cards from a CSV collection export (Deckbox preset or custom columns) |
 | `remove` | Remove a card from your collection |
 | `card` | Search & show cards from your collection |
 | `set` | Search & show sets from your collection |
@@ -108,6 +109,30 @@ fuzzy finder to pick cards by name (Tab selects multiple, Esc cancels):
 ```
 
 For `remove`, the picked entry decides finish, language and condition.
+
+### Importing a collection
+
+Bring in an export from Deckbox or any CSV using column flags:
+
+```bash
+serra import deckbox --dry-run inventory.csv   # validate first, no DB writes
+serra update                                 # cache Scryfall cards + prices (recommended first)
+serra import deckbox inventory.csv
+serra import csv export.csv \
+  --name-col Name --set-col Set --number-col "Collector Number" \
+  --count-col Count --foil-col Foil --language-col Language \
+  --condition-col Condition --scryfall-id-col "Scryfall ID"
+```
+
+The `deckbox` preset reads Deckbox inventory headers (`Edition Code`,
+`Card Number`, `Scryfall ID`, ...). Generic `csv` imports match column names
+case-insensitively and ignore extra columns; disable optional columns by
+passing an empty flag (e.g. `--foil-col ""`). Cards are resolved by Scryfall
+ID first, then set + collector number, using cached bulk data and fetching
+only missing cards. Finish, language and condition values are normalized to
+serra's vocabulary; counts are added to existing variants unless `--unique`
+is passed to skip variants already owned. Unsigned extra metadata (tags,
+signed, altered art, ...) is reported as ignored rather than stored.
 
 ### How `update` works
 
